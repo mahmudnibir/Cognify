@@ -19,6 +19,7 @@
   let currentIndex = -1;
   let video = null;
   let storageKey = null;
+  let bookmarksLoaded = false;
   let bookmarkContextToken = 0;
 
   let manualOverride = false;
@@ -106,17 +107,22 @@
   
   // Get storage object based on cloudSync setting with fallback
   function getBookmarkStorage(callback) {
-    // Set a timeout to fallback to local storage if background service worker doesn't respond
+    let completed = false;
+    const finish = (storage) => {
+      if (completed) return;
+      completed = true;
+      clearTimeout(timeout);
+      callback(storage);
+    };
     const timeout = setTimeout(() => {
       console.warn('Cloud sync check timed out, using local storage as fallback');
-      callback(chrome.storage.local);
+      finish(chrome.storage.local);
     }, 2000);
 
     chrome.runtime.sendMessage({ type: 'getCloudSync' }, (data) => {
-      clearTimeout(timeout);
       void chrome.runtime.lastError; // consumed — SW may not be awake yet
       const useCloudSync = data && data.cloudSync !== false; // Default true
-      callback(useCloudSync ? chrome.storage.sync : chrome.storage.local);
+      finish(useCloudSync ? chrome.storage.sync : chrome.storage.local);
     });
   }
 
@@ -134,6 +140,7 @@
     const contextStorageKey = `yt_bm_${videoId}`;
     storageKey = contextStorageKey;
     bookmarks = [];
+    bookmarksLoaded = false;
     currentIndex = -1;
     document.querySelectorAll(".yt-bookmark-marker").forEach(el => el.remove());
 
@@ -154,6 +161,7 @@
           }
           bookmarks = Array.isArray(res[contextStorageKey]) ? res[contextStorageKey] : [];
           bookmarks.sort((a, b) => a.time - b.time);
+          bookmarksLoaded = true;
           bookmarks.forEach(bm => addBookmarkMarker(bm.time, bm.label));
           console.log(`Loaded ${bookmarks.length} bookmarks for video ${videoId}`);
         });
@@ -457,6 +465,10 @@
   
   // Listen for messages from popup
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === 'saveCurrentBookmark') {
+      addBookmarkAtCurrentTime(sendResponse);
+      return true;
+    }
     if (request.action === 'updateSettings') {
       const videoEl = document.querySelector('video');
       // Apply pitch correction immediately if present
@@ -2244,37 +2256,72 @@
   }
 
   // Add bookmark at current time
-  function addBookmarkAtCurrentTime() {
+  function addBookmarkAtCurrentTime(onComplete = () => {}) {
     const video = document.querySelector('video');
-    if (!video || !storageKey) return;
+    const bookmarkStorageKey = storageKey;
+    if (!video || !bookmarkStorageKey || !bookmarksLoaded) {
+      const message = 'The YouTube video is still loading. Try again.';
+      onComplete({ success: false, saved: false, message });
+      return;
+    }
     
+    const videoId = new URLSearchParams(window.location.search).get('v');
+    if (!videoId) {
+      onComplete({ success: false, saved: false, message: 'Open a YouTube watch page to save a timestamp.' });
+      return;
+    }
+
     const time = Math.floor(video.currentTime);
-    if (!bookmarks.some(bm => bm.time === time)) {
-      const videoTitle = (document.title || '').replace(/\s*-\s*YouTube\s*$/, '').trim();
-      const newBookmark = {
+    const existingBookmark = bookmarks.find((bookmark) => Number(bookmark.time) === time);
+    if (existingBookmark) {
+      onComplete({
+        success: true,
+        saved: false,
+        videoId,
         time,
-        label: "",
-        videoId: new URLSearchParams(window.location.search).get("v"),
-        title: videoTitle || 'Untitled video',
-        channel: document.querySelector('#owner #channel-name, ytd-channel-name a')?.textContent?.trim() || '',
-        duration: Number.isFinite(video.duration) ? Math.floor(video.duration) : 0,
-        createdAt: new Date().toISOString()
-      };
-      bookmarks.push(newBookmark);
-      bookmarks.sort((a, b) => a.time - b.time);
-      getBookmarkStorage((storage) => {
-        storage.set({ [storageKey]: bookmarks }, () => {
-          if (chrome.runtime.lastError) {
-            bookmarks.pop();
-            showBookmarkOverlay('Cloud sync limit reached. Switch to Local Storage in Advanced settings.');
-          } else {
-            addBookmarkMarker(time);
-            currentIndex = bookmarks.findIndex(b => b.time === time);
-            refreshBookmarkList();
-          }
+        label: existingBookmark.label || '',
+        message: 'A bookmark already exists at this timestamp.'
+      });
+      return;
+    }
+
+    const newBookmark = {
+      time,
+      label: '',
+      videoId,
+      title: (document.title || '').replace(/\s*-\s*YouTube\s*$/, '').trim() || 'Untitled video',
+      channel: document.querySelector('#owner #channel-name, ytd-channel-name a')?.textContent?.trim() || '',
+      duration: Number.isFinite(video.duration) ? Math.floor(video.duration) : 0,
+      createdAt: new Date().toISOString()
+    };
+    bookmarks.push(newBookmark);
+    bookmarks.sort((a, b) => a.time - b.time);
+    const bookmarksToSave = [...bookmarks];
+    getBookmarkStorage((storage) => {
+      storage.set({ [bookmarkStorageKey]: bookmarksToSave }, () => {
+        if (chrome.runtime.lastError) {
+          const failedBookmarkIndex = bookmarks.indexOf(newBookmark);
+          if (failedBookmarkIndex !== -1) bookmarks.splice(failedBookmarkIndex, 1);
+          const message = 'Could not save this bookmark. Check your storage settings and try again.';
+          showBookmarkOverlay(message);
+          onComplete({ success: false, saved: false, message });
+          return;
+        }
+        if (storageKey === bookmarkStorageKey) {
+          addBookmarkMarker(time);
+          currentIndex = bookmarks.findIndex(bookmark => bookmark.time === time);
+          refreshBookmarkList();
+        }
+        onComplete({
+          success: true,
+          saved: true,
+          videoId,
+          time,
+          label: newBookmark.label,
+          message: `Saved at ${formatTime(time)}.`
         });
       });
-    }
+    });
   }
 
   function updateBookmarkNavigationState() {
@@ -3021,6 +3068,7 @@
         bookmarks = [];
         currentIndex = -1;
         storageKey = null;
+        bookmarksLoaded = false;
         deletedBookmarks = [];
         document.querySelectorAll(".yt-bookmark-marker").forEach(el => el.remove());
 

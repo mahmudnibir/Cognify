@@ -20,7 +20,7 @@ Thanks for taking the time to contribute! All improvements are welcome — bug f
 | File | Purpose |
 |---|---|
 | `manifest.json` | Extension manifest (MV3) |
-| `popup.html` / `popup.js` | Extension popup UI |
+| `popup.html` / `popup.js` | Extension side panel UI |
 | `content.js` | YouTube playback controls, bookmarks, and stats |
 | `edge-hud.js` | YouTube screen-time HUD |
 | `background.js` | Service worker (YouTube time tracking, storage, messaging) |

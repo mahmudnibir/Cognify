@@ -564,6 +564,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const importBookmarksBtn = document.getElementById('importBookmarksBtn');
   const importBookmarksFile = document.getElementById('importBookmarksFile');
   const bookmarkLibrary = document.getElementById('bookmarkLibrary');
+  const bookmarkSaveCurrentBtn = document.getElementById('bookmarkSaveCurrentBtn');
+  const bookmarkSaveStatus = document.getElementById('bookmarkSaveStatus');
+  const bookmarkSaveStatusText = document.getElementById('bookmarkSaveStatusText');
+  const bookmarkSaveFollowups = document.getElementById('bookmarkSaveFollowups');
+  const bookmarkSaveAddNoteBtn = document.getElementById('bookmarkSaveAddNote');
+  const bookmarkSaveAddCollectionBtn = document.getElementById('bookmarkSaveAddCollection');
   const bookmarkVideoCount = document.getElementById('bookmarkVideoCount');
   const bookmarkSelectionModeToggle = document.getElementById('bookmarkSelectionModeToggle');
   const bookmarkSelectionModeLabel = document.getElementById('bookmarkSelectionModeLabel');
@@ -591,13 +597,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const bookmarkFolderLabel = document.getElementById('bookmarkFolderLabel');
   const bookmarkFolderOptions = document.getElementById('bookmarkFolderOptions');
   const newBookmarkFolderBtn = document.getElementById('newBookmarkFolderBtn');
+  const newSmartCollectionBtn = document.getElementById('newSmartCollectionBtn');
+  const deleteSmartCollectionBtn = document.getElementById('deleteSmartCollectionBtn');
   const shareBookmarkCollectionBtn = document.getElementById('shareBookmarkCollectionBtn');
   const profilePreset = document.getElementById('profilePreset');
   const themePreference = document.getElementById('themePreference');
   const startTutorialBtn = document.getElementById('startTutorialBtn');
   const whatsNewBtn = document.getElementById('whatsNewBtn');
   const tipsGuideBtn = document.getElementById('tipsGuideBtn');
-  let bookmarkCollections = { collections: [], memberships: {}, shared: [] };
+  let bookmarkCollections = { collections: [], memberships: {}, shared: [], smartCollections: [] };
+  let savedBookmarkForQuickActions = null;
   let bookmarkLibraryData = {};
   let bookmarkSelectionMode = false;
   const selectedBookmarkVideos = new Set();
@@ -908,7 +917,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!bookmarkFolderSelect) return;
     const selected = preferredSelection || bookmarkFolderSelect.value || 'all';
     bookmarkFolderSelect.textContent = '';
-    const folders = [['all', 'All collections'], ...bookmarkCollections.collections.map((name) => [name, name])];
+    const folders = [
+      ['all', 'All saved videos'],
+      ...bookmarkCollections.collections.map((name) => [name, name]),
+      ...bookmarkCollections.smartCollections.map(({ id, name }) => [`smart:${id}`, `Smart: ${name}`]),
+    ];
     folders.forEach(([value, label]) => {
         const option = document.createElement('option');
         option.value = value;
@@ -916,7 +929,8 @@ document.addEventListener('DOMContentLoaded', () => {
         bookmarkFolderSelect.appendChild(option);
       });
     bookmarkFolderSelect.value = [...bookmarkFolderSelect.options].some((option) => option.value === selected) ? selected : 'all';
-    if (bookmarkFolderLabel) bookmarkFolderLabel.textContent = folders.find(([value]) => value === bookmarkFolderSelect.value)?.[1] || 'All collections';
+    if (bookmarkFolderLabel) bookmarkFolderLabel.textContent = folders.find(([value]) => value === bookmarkFolderSelect.value)?.[1] || 'All saved videos';
+    if (deleteSmartCollectionBtn) deleteSmartCollectionBtn.hidden = !bookmarkFolderSelect.value.startsWith('smart:');
     if (bookmarkFolderOptions) {
       bookmarkFolderOptions.textContent = '';
       folders.forEach(([value, label]) => {
@@ -1172,8 +1186,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!availableVideoIds.has(videoId)) expandedBookmarkVideos.delete(videoId);
     });
     updateBookmarkSelectionUI();
+    const activeSmartCollection = bookmarkCollections.smartCollections.find(
+      ({ id }) => bookmarkFolderSelect?.value === `smart:${id}`
+    );
+    const smartCollectionVideoIds = activeSmartCollection
+      ? new Set(CognifyBookmarkUtils.filterBookmarkVideos(allVideos, activeSmartCollection.filters).map((video) => video.videoId))
+      : null;
     let videos = allVideos
-      .filter((video) => !bookmarkFolderSelect || bookmarkFolderSelect.value === 'all' || (bookmarkCollections.memberships[video.videoId] || []).includes(bookmarkFolderSelect.value))
+      .filter((video) => activeSmartCollection
+        ? smartCollectionVideoIds.has(video.videoId)
+        : !bookmarkFolderSelect || bookmarkFolderSelect.value === 'all' || (bookmarkCollections.memberships[video.videoId] || []).includes(bookmarkFolderSelect.value))
       .filter(video => video.bookmarks.length);
     videos = CognifyBookmarkUtils.filterBookmarkVideos(videos, {
       query: bookmarkSearch?.value,
@@ -1195,14 +1217,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    videos.forEach(({ videoId, bookmarks }) => {
+    videos.forEach((video) => {
+      const { videoId, bookmarks, channel, duration } = video;
       const card = document.createElement('article');
       card.className = 'bookmark-video';
       card.style.position = 'relative';
       card.tabIndex = 0;
       card.setAttribute('role', bookmarkSelectionMode ? 'group' : 'link');
       card.title = 'Open video in a new tab';
-      const videoTitle = bookmarks.find((mark) => mark.title)?.title || `YouTube video (${videoId})`;
+      const videoTitle = video.title || `YouTube video (${videoId})`;
       card.dataset.videoId = videoId;
       card.dataset.videoTitle = videoTitle;
       const isExpanded = expandedBookmarkVideos.has(videoId);
@@ -1351,9 +1374,32 @@ document.addEventListener('DOMContentLoaded', () => {
       title.className = 'bookmark-video-title';
       title.textContent = videoTitle;
       title.title = title.textContent;
+      const metadata = document.createElement('div');
+      metadata.className = 'bookmark-video-meta';
+      const metadataParts = [channel, Number(duration) > 0 ? formatBookmarkTime(duration) : ''].filter(Boolean);
+      metadata.textContent = metadataParts.join(' · ');
+      metadata.hidden = metadataParts.length === 0;
       const count = document.createElement('div');
       count.className = 'bookmark-video-count';
       count.textContent = `${bookmarks.length} bookmark${bookmarks.length === 1 ? '' : 's'}`;
+      const collectionTags = document.createElement('div');
+      collectionTags.className = 'bookmark-video-collections';
+      const assignedCollections = bookmarkCollections.memberships[videoId] || [];
+      assignedCollections.slice(0, 2).forEach((collectionName) => {
+        const chip = document.createElement('span');
+        chip.className = 'bookmark-video-collection';
+        chip.textContent = collectionName;
+        chip.title = collectionName;
+        collectionTags.appendChild(chip);
+      });
+      if (assignedCollections.length > 2) {
+        const overflowChip = document.createElement('span');
+        overflowChip.className = 'bookmark-video-collection bookmark-video-collection-overflow';
+        overflowChip.textContent = `+${assignedCollections.length - 2}`;
+        overflowChip.title = assignedCollections.slice(2).join(', ');
+        collectionTags.appendChild(overflowChip);
+      }
+      collectionTags.hidden = assignedCollections.length === 0;
       const times = document.createElement('div');
       times.className = 'bookmark-times';
       times.id = `bookmark-times-${videoId}`;
@@ -1413,7 +1459,7 @@ document.addEventListener('DOMContentLoaded', () => {
         timeActions.append(button, timeMenu);
         times.appendChild(timeActions);
       });
-      body.append(title, count, times);
+      body.append(title, metadata, count, collectionTags, times);
       if (bookmarks.length > 3) {
         const expandButton = document.createElement('button');
         expandButton.className = 'bookmark-expand-toggle';
@@ -1596,6 +1642,158 @@ document.addEventListener('DOMContentLoaded', () => {
     input.focus();
   }
 
+  function openSmartCollectionDialog(returnFocusElement = bookmarkManageToggle) {
+    const filters = {
+      query: bookmarkSearch?.value.trim() || '',
+      label: bookmarkLabelFilter?.value.trim() || '',
+      channel: bookmarkChannelFilter?.value.trim() || '',
+      maxDuration: bookmarkDurationFilter?.value || '',
+      since: bookmarkDateFilter?.value || '',
+    };
+    if (!Object.values(filters).some(Boolean)) {
+      showToast('Set at least one bookmark filter before saving a smart collection.', 'info');
+      return;
+    }
+
+    const previousSelection = bookmarkFolderSelect.value || 'all';
+    const dialog = createBookmarkDialog(
+      'Save smart collection',
+      'This collection updates automatically as bookmarks match these filters.',
+      returnFocusElement
+    );
+    const label = document.createElement('label');
+    label.className = 'modal-label';
+    label.textContent = 'Collection name';
+    const input = document.createElement('input');
+    input.className = 'modal-input bookmark-dialog-input';
+    input.type = 'text';
+    input.maxLength = 40;
+    input.placeholder = 'e.g. Short study videos';
+    label.htmlFor = 'smartBookmarkCollectionNameInput';
+    input.id = 'smartBookmarkCollectionNameInput';
+    const feedback = document.createElement('div');
+    feedback.className = 'bookmark-dialog-feedback';
+    dialog.body.append(label, input, feedback);
+
+    const cancelButton = document.createElement('button');
+    cancelButton.className = 'modal-btn modal-btn-secondary';
+    cancelButton.type = 'button';
+    cancelButton.textContent = 'Cancel';
+    cancelButton.addEventListener('click', dialog.close);
+    const saveButton = document.createElement('button');
+    saveButton.className = 'modal-btn modal-btn-primary';
+    saveButton.type = 'button';
+    saveButton.textContent = 'Save collection';
+    const saveCollection = () => {
+      if (saveButton.disabled) return;
+      const name = input.value.trim().slice(0, 40);
+      const normalizedName = name.toLowerCase();
+      if (!name) {
+        feedback.textContent = 'Enter a collection name.';
+        input.focus();
+        return;
+      }
+      if (normalizedName === 'all') {
+        feedback.textContent = '"All saved videos" is reserved. Choose another name.';
+        input.focus();
+        return;
+      }
+      if (
+        bookmarkCollections.collections.some((collection) => collection.toLowerCase() === normalizedName)
+        || bookmarkCollections.smartCollections.some((collection) => collection.name.toLowerCase() === normalizedName)
+      ) {
+        feedback.textContent = 'That collection already exists.';
+        input.focus();
+        return;
+      }
+
+      const previousSmartCollections = [...bookmarkCollections.smartCollections];
+      const id = globalThis.crypto?.randomUUID
+        ? globalThis.crypto.randomUUID()
+        : `smart-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      bookmarkCollections.smartCollections.push({ id, name, filters });
+      refreshBookmarkFolderOptions(`smart:${id}`);
+      input.disabled = true;
+      cancelButton.disabled = true;
+      saveButton.disabled = true;
+      dialog.modal.dataset.busy = 'true';
+      saveBookmarkCollections((error) => {
+        if (!dialog.overlay.isConnected) return;
+        if (error) {
+          bookmarkCollections.smartCollections = previousSmartCollections;
+          refreshBookmarkFolderOptions(previousSelection);
+          input.disabled = false;
+          cancelButton.disabled = false;
+          delete dialog.modal.dataset.busy;
+          saveButton.disabled = false;
+          feedback.textContent = `Could not save this smart collection: ${error}`;
+          return;
+        }
+        dialog.close();
+        renderBookmarkLibrary(bookmarkLibraryData);
+      });
+    };
+    saveButton.addEventListener('click', saveCollection);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        saveCollection();
+      }
+    });
+    dialog.actions.append(cancelButton, saveButton);
+    input.focus();
+  }
+
+  function openDeleteSmartCollectionDialog(returnFocusElement = deleteSmartCollectionBtn) {
+    const selectedValue = bookmarkFolderSelect?.value || '';
+    const selectedId = selectedValue.startsWith('smart:') ? selectedValue.slice(6) : '';
+    const selectedCollection = bookmarkCollections.smartCollections.find(({ id }) => id === selectedId);
+    if (!selectedCollection) return;
+
+    const dialog = createBookmarkDialog(
+      'Delete smart collection',
+      `Delete "${selectedCollection.name}"? Your bookmarks will not be deleted.`,
+      returnFocusElement
+    );
+    const feedback = document.createElement('div');
+    feedback.className = 'bookmark-dialog-feedback';
+    dialog.body.appendChild(feedback);
+    const cancelButton = document.createElement('button');
+    cancelButton.className = 'modal-btn modal-btn-secondary';
+    cancelButton.type = 'button';
+    cancelButton.textContent = 'Cancel';
+    cancelButton.addEventListener('click', dialog.close);
+    const deleteButton = document.createElement('button');
+    deleteButton.className = 'modal-btn modal-btn-primary';
+    deleteButton.type = 'button';
+    deleteButton.textContent = 'Delete collection';
+    deleteButton.addEventListener('click', () => {
+      if (deleteButton.disabled) return;
+      const previousSmartCollections = [...bookmarkCollections.smartCollections];
+      bookmarkCollections.smartCollections = bookmarkCollections.smartCollections.filter(({ id }) => id !== selectedId);
+      refreshBookmarkFolderOptions('all');
+      cancelButton.disabled = true;
+      deleteButton.disabled = true;
+      dialog.modal.dataset.busy = 'true';
+      saveBookmarkCollections((error) => {
+        if (!dialog.overlay.isConnected) return;
+        if (error) {
+          bookmarkCollections.smartCollections = previousSmartCollections;
+          refreshBookmarkFolderOptions(selectedValue);
+          cancelButton.disabled = false;
+          deleteButton.disabled = false;
+          delete dialog.modal.dataset.busy;
+          feedback.textContent = `Could not delete this smart collection: ${error}`;
+          return;
+        }
+        dialog.close();
+        renderBookmarkLibrary(bookmarkLibraryData);
+      });
+    });
+    dialog.actions.append(cancelButton, deleteButton);
+    deleteButton.focus();
+  }
+
   function openBookmarkNoteDialog(videoId, time, currentNote, returnFocusElement) {
     const dialog = createBookmarkDialog(
       currentNote ? 'Edit bookmark note' : 'Add bookmark note',
@@ -1681,13 +1879,14 @@ document.addEventListener('DOMContentLoaded', () => {
     textarea.focus();
   }
 
-  function openBookmarkCollectionAssignmentDialog() {
-    const videoIds = [...selectedBookmarkVideos];
+  function openBookmarkCollectionAssignmentDialog(videoIdsOverride = null, returnFocusElement = bookmarkFolderTrigger) {
+    const usesSelection = !Array.isArray(videoIdsOverride);
+    const videoIds = usesSelection ? [...selectedBookmarkVideos] : [...new Set(videoIdsOverride)];
     if (!videoIds.length) return;
     const dialog = createBookmarkDialog(
       'Add selected videos to a collection',
       `${videoIds.length} selected video${videoIds.length === 1 ? '' : 's'} will be added to the collection you choose.`,
-      bookmarkFolderTrigger
+      returnFocusElement
     );
     const selectLabel = document.createElement('label');
     selectLabel.className = 'modal-label';
@@ -1797,8 +1996,10 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
         refreshBookmarkFolderOptions();
-        selectedBookmarkVideos.clear();
-        updateBookmarkSelectionUI();
+        if (usesSelection) {
+          selectedBookmarkVideos.clear();
+          updateBookmarkSelectionUI();
+        }
         dialog.close();
         renderBookmarkLibrary(bookmarkLibraryData);
       });
@@ -1978,8 +2179,137 @@ document.addEventListener('DOMContentLoaded', () => {
     renderBookmarkLibrary(bookmarkLibraryData);
   });
   newBookmarkFolderBtn?.addEventListener('click', () => openNewCollectionDialog());
+  newSmartCollectionBtn?.addEventListener('click', () => openSmartCollectionDialog());
+  deleteSmartCollectionBtn?.addEventListener('click', () => openDeleteSmartCollectionDialog());
   shareBookmarkCollectionBtn?.addEventListener('click', () => openShareCollectionDialog());
   loadBookmarkLibrary();
+
+  function isYouTubeWatchPage(url) {
+    try {
+      const parsedUrl = new URL(url);
+      return parsedUrl.protocol === 'https:'
+        && parsedUrl.hostname === 'www.youtube.com'
+        && parsedUrl.pathname === '/watch'
+        && Boolean(parsedUrl.searchParams.get('v'));
+    } catch {
+      return false;
+    }
+  }
+
+  function showBookmarkSaveFeedback(message, bookmark = null) {
+    if (!bookmarkSaveStatus || !bookmarkSaveStatusText) return;
+    savedBookmarkForQuickActions = bookmark;
+    bookmarkSaveStatusText.textContent = message;
+    if (bookmarkSaveFollowups) bookmarkSaveFollowups.hidden = !bookmark;
+    bookmarkSaveStatus.hidden = false;
+  }
+
+  function updateBookmarkSaveAvailability() {
+    if (!bookmarkSaveCurrentBtn) return;
+    if (!globalThis.chrome?.tabs?.query) {
+      bookmarkSaveCurrentBtn.disabled = true;
+      if (!savedBookmarkForQuickActions) showBookmarkSaveFeedback('Open a YouTube watch page to save a timestamp.');
+      return;
+    }
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (chrome.runtime.lastError) {
+        bookmarkSaveCurrentBtn.disabled = true;
+        if (!savedBookmarkForQuickActions) showBookmarkSaveFeedback('Could not check the active tab.');
+        return;
+      }
+
+      const isAvailable = isYouTubeWatchPage(tabs?.[0]?.url || '');
+      bookmarkSaveCurrentBtn.disabled = !isAvailable;
+      bookmarkSaveCurrentBtn.title = isAvailable
+        ? 'Save a bookmark at the current playback position'
+        : 'Open a YouTube watch page to save a timestamp';
+      if (!savedBookmarkForQuickActions) {
+        if (isAvailable) {
+          bookmarkSaveStatus.hidden = true;
+          if (bookmarkSaveFollowups) bookmarkSaveFollowups.hidden = true;
+        } else {
+          showBookmarkSaveFeedback('Open a YouTube watch page to save a timestamp.');
+        }
+      }
+    });
+  }
+
+  bookmarkSaveCurrentBtn?.addEventListener('click', () => {
+    if (!globalThis.chrome?.tabs?.query || !globalThis.chrome?.tabs?.sendMessage) {
+      showToast('Open a YouTube watch page to save a timestamp.', 'info');
+      return;
+    }
+    savedBookmarkForQuickActions = null;
+    if (bookmarkSaveFollowups) bookmarkSaveFollowups.hidden = true;
+    if (bookmarkSaveStatus) bookmarkSaveStatus.hidden = true;
+    bookmarkSaveCurrentBtn.disabled = true;
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (chrome.runtime.lastError) {
+        showToast('Could not check the active tab. Try again.', 'error');
+        updateBookmarkSaveAvailability();
+        return;
+      }
+
+      const activeTab = tabs?.[0];
+      if (!activeTab?.id || !isYouTubeWatchPage(activeTab.url || '')) {
+        showToast('Open a YouTube watch page to save a timestamp.', 'info');
+        updateBookmarkSaveAvailability();
+        return;
+      }
+
+      chrome.tabs.sendMessage(activeTab.id, { action: 'saveCurrentBookmark' }, (response) => {
+        if (chrome.runtime.lastError) {
+          showToast('Could not reach the YouTube player. Reload the page and try again.', 'error');
+        } else if (!response?.success) {
+          showToast(response?.message || 'Could not save this timestamp. Try again.', 'error');
+        } else {
+          const bookmarkContext = response.videoId && Number.isFinite(Number(response.time))
+            ? { videoId: response.videoId, time: Number(response.time), label: response.label || '' }
+            : null;
+          showBookmarkSaveFeedback(response.message, bookmarkContext);
+          if (response.saved) {
+            loadBookmarkLibrary();
+            showToast(response.message, 'success');
+          } else {
+            showToast(response.message, 'info');
+          }
+        }
+        updateBookmarkSaveAvailability();
+      });
+    });
+  });
+
+  bookmarkSaveAddNoteBtn?.addEventListener('click', () => {
+    if (!savedBookmarkForQuickActions) return;
+    const savedMarks = bookmarkLibraryData[`yt_bm_${savedBookmarkForQuickActions.videoId}`];
+    const savedMark = Array.isArray(savedMarks)
+      ? savedMarks.find((mark) => Number(mark.time) === savedBookmarkForQuickActions.time)
+      : null;
+    openBookmarkNoteDialog(
+      savedBookmarkForQuickActions.videoId,
+      savedBookmarkForQuickActions.time,
+      savedMark?.label || savedBookmarkForQuickActions.label || '',
+      bookmarkSaveAddNoteBtn
+    );
+  });
+  bookmarkSaveAddCollectionBtn?.addEventListener('click', () => {
+    if (savedBookmarkForQuickActions) {
+      openBookmarkCollectionAssignmentDialog([savedBookmarkForQuickActions.videoId], bookmarkSaveAddCollectionBtn);
+    }
+  });
+
+  updateBookmarkSaveAvailability();
+  if (globalThis.chrome?.tabs?.onActivated) {
+    chrome.tabs.onActivated.addListener(updateBookmarkSaveAvailability);
+  }
+  if (globalThis.chrome?.tabs?.onUpdated) {
+    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+      if (tab?.active && (changeInfo.url || changeInfo.status === 'complete')) {
+        updateBookmarkSaveAvailability();
+      }
+    });
+  }
 
   /**
    * Builds a select-like proxy object around the custom div dropdown.
@@ -2568,12 +2898,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   startTutorialBtn?.addEventListener('click', runTutorial);
   tipsGuideBtn?.addEventListener('click', () => expandToggle.click());
-  whatsNewBtn?.addEventListener('click', () => showModal({ title: "What's new in 3.9", message: 'Collections, search filters, recommendations, profiles, theme controls, and onboarding are now available.', buttons: [{ text: 'Got it', type: 'primary' }] }));
+  whatsNewBtn?.addEventListener('click', () => showModal({ title: "What's new in 1.0", message: 'Collections, search filters, recommendations, profiles, theme controls, and onboarding are now available.', buttons: [{ text: 'Got it', type: 'primary' }] }));
   if (globalThis.chrome?.storage?.sync) chrome.storage.sync.get({ tutorialComplete: false, lastSeenVersion: '' }, (data) => {
     if (!data.tutorialComplete) runTutorial();
-    if (data.lastSeenVersion !== '3.9.0') {
+    if (data.lastSeenVersion !== '1.0.0') {
       showModal({ title: "What's new", message: 'Cognify now includes collections, smarter bookmark discovery, profiles, and preference sync.', buttons: [{ text: 'Explore', type: 'primary' }] });
-      chrome.storage.sync.set({ lastSeenVersion: '3.9.0' });
+      chrome.storage.sync.set({ lastSeenVersion: '1.0.0' });
     }
   });
   // Default shortcuts
@@ -2748,25 +3078,44 @@ document.addEventListener('DOMContentLoaded', () => {
   const tabs = document.querySelectorAll('.tab');
   const tabContents = document.querySelectorAll('.tab-content');
 
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      const targetTab = tab.getAttribute('data-tab');
-      
-      // Remove active class from all tabs and contents
-      tabs.forEach(t => t.classList.remove('active'));
-      tabContents.forEach(content => content.classList.remove('active'));
-      
-      // Add active class to clicked tab and corresponding content
-      tab.classList.add('active');
-      document.getElementById(targetTab).classList.add('active');
-      // Redraw graphs when Stats tab becomes visible (canvas has zero width while hidden)
-      if (targetTab === 'stats') {
-        requestAnimationFrame(() => {
-          updateProdGraph();
-        });
-      }
+  const activateTab = (tab, moveFocus = false) => {
+    const targetTab = tab?.getAttribute('data-tab');
+    const targetContent = targetTab ? document.getElementById(targetTab) : null;
+    if (!targetContent) return;
+
+    tabs.forEach((item) => {
+      const isSelected = item === tab;
+      item.classList.toggle('active', isSelected);
+      item.setAttribute('aria-selected', String(isSelected));
+      item.tabIndex = isSelected ? 0 : -1;
+    });
+    tabContents.forEach((content) => {
+      const isActive = content === targetContent;
+      content.classList.toggle('active', isActive);
+      content.setAttribute('aria-hidden', String(!isActive));
+    });
+    if (moveFocus) tab.focus();
+
+    if (targetTab === 'stats') {
+      requestAnimationFrame(() => updateProdGraph());
+    }
+  };
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activateTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      let nextIndex = index;
+      if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') nextIndex = 0;
+      else if (event.key === 'End') nextIndex = tabs.length - 1;
+      else return;
+
+      event.preventDefault();
+      activateTab(tabs[nextIndex], true);
     });
   });
+  activateTab(Array.from(tabs).find((tab) => tab.classList.contains('active')) || tabs[0]);
 
   // Clear All Data functionality
   const clearDataBtn = document.getElementById('clearDataBtn');

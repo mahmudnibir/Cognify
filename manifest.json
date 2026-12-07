@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Cognify – YouTube Focus & Playback Controls",
-  "version": "3.9.0",
+  "name": "Cognify",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
   "description": "YouTube playback controls, bookmarks, focus tools, screen-time limits, and watch statistics.",
   "author": "Mahmud Nibir",
   "homepage_url": "https://github.com/mahmudnibir/yt-extension-enhanced",
-  "permissions": ["storage", "tabs"],
+  "permissions": ["storage", "tabs", "sidePanel"],
   "host_permissions": ["https://www.youtube.com/*"],
   "content_scripts": [
     {
@@ -15,12 +16,15 @@
     }
   ],
   "action": {
-    "default_popup": "src/popup/popup.html",
+    "default_title": "Open Cognify side panel",
     "default_icon": {
       "16":  "icons/icon-16.png",
       "48":  "icons/icon-48.png",
       "128": "icons/icon-128.png"
     }
+  },
+  "side_panel": {
+    "default_path": "src/popup/popup.html"
   },
   "commands": {
     "_execute_action": {

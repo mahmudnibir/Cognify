@@ -19,6 +19,12 @@ function addErrorLog(message, source = 'background', error = null) {
   });
 }
 
+chrome.action.onClicked.addListener((tab) => {
+  chrome.sidePanel.open({ windowId: tab.windowId }).catch((error) => {
+    addErrorLog('Could not open the side panel from the extension button', 'background', error);
+  });
+});
+
 // Capture unhandled errors and promise rejections
 self.addEventListener('error', (event) => {
   addErrorLog(`Error: ${event.message}`, 'background', event.error);

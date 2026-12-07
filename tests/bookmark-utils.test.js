@@ -59,6 +59,7 @@ assert.deepEqual(collections.memberships, {
   'video-a': ['Algebra'],
   'video-b': ['Biology'],
 });
+assert.deepEqual(collections.smartCollections, []);
 assert.deepEqual(normalizeBookmarkCollections(collections), collections, 'normalized collection data should remain stable when loaded again');
 assert.equal(addVideoToCollection(collections, 'video-a', 'Biology'), true);
 assert.deepEqual(collections.memberships['video-a'], ['Algebra', 'Biology']);
@@ -68,6 +69,22 @@ assert.equal(removeVideoFromCollection(collections, 'video-a', 'Algebra'), true)
 assert.deepEqual(collections.memberships['video-a'], ['Biology']);
 assert.equal(removeVideoFromCollection(collections, 'video-a', 'Biology'), true);
 assert.equal(collections.memberships['video-a'], undefined);
+
+const smartCollections = normalizeBookmarkCollections({
+  collections: ['Algebra'],
+  smartCollections: [
+    { id: 'algebra-study', name: 'Algebra study', filters: { query: ' algebra ', channel: 'study', maxDuration: '1800', since: '2026-08-01' } },
+    { id: 'empty-rules', name: 'Empty rules', filters: {} },
+    { id: 'duplicate-name', name: 'ALgebra', filters: { query: 'lesson' } },
+  ],
+});
+assert.deepEqual(smartCollections.smartCollections, [{
+  id: 'algebra-study',
+  name: 'Algebra study',
+  filters: { query: 'algebra', label: '', channel: 'study', maxDuration: '1800', since: '2026-08-01' },
+}]);
+assert.deepEqual(normalizeBookmarkCollections(smartCollections), smartCollections, 'smart collection rules should remain stable when loaded again');
+assert.equal(filterBookmarkVideos(videos, smartCollections.smartCollections[0].filters).length, 1, 'smart collection rules should reuse bookmark filters');
 
 const shareCollections = normalizeBookmarkCollections({
   collections: ['Physics'],

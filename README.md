@@ -2,7 +2,7 @@
 
 > A YouTube-only browser extension for playback control, bookmarks, focus, and intentional screen-time management.
 
-**Version** 3.9.0 &nbsp;·&nbsp; **Manifest** V3 &nbsp;·&nbsp; **Author** [Mahmud Nibir](https://github.com/mahmudnibir)
+**Version** 1.0.0 &nbsp;·&nbsp; **Manifest** V3 &nbsp;·&nbsp; **Author** [Mahmud Nibir](https://github.com/mahmudnibir)
 
 ![Views](https://visitor-badge.laobi.icu/badge?page_id=mahmudnibir.yt-extension-enhanced)
 
@@ -13,7 +13,8 @@
 | Feature | Description |
 |---|---|
 | Speed Control | YouTube playback speed from 0.25× to 16× with a labeled scale |
-| Bookmark Library | Save timestamp bookmarks with notes; search, filter, sort, and organize videos into collections. Expand timestamp lists on demand, sync with Chrome, and share, import, or export bookmark data |
+| Side Panel | Keep Cognify's controls, bookmarks, and settings open beside the current tab |
+| Bookmark Library | Save timestamp bookmarks with notes; search, filter, sort, and organize videos into manual or rule-based smart collections. Add a note or collection immediately after saving, see channel/duration and collection details on cards, and sync, share, import, or export bookmark data |
 | Ad Skip | Automatically skips YouTube advertisements |
 | SponsorBlock | Auto-skip sponsor segments via community data |
 | Content Filters | Hide comments, shorts, description, or suggested videos |
@@ -30,14 +31,14 @@
 | Watched Progress Tags | Automatic red progress bars on video thumbnails for partially-watched videos; progress is silently tracked every 5 seconds |
 | Keyboard Shortcuts | Fully customizable hotkeys for all controls |
 | Voice Modes | 8 real-time audio modes: Normal, Chipmunk, Pikachu, Naruto, Doraemon, Bass Boost, Robot, Echo |
-| Feature Guide | In-popup `?` button opens a scrollable guide listing all setting descriptions grouped by section |
+| Feature Guide | `?` button opens a scrollable guide listing all setting descriptions grouped by section |
 
 ---
 
 ## Installation
 
 1. Clone or download this repository
-2. Open Chrome and navigate to `chrome://extensions`
+2. Use Chrome 116 or newer, then navigate to `chrome://extensions`
 3. Enable **Developer mode** (top-right toggle)
 4. Click **Load unpacked** and select the project folder
 
@@ -49,15 +50,16 @@
 |---|---|
 | `storage` | Persist bookmarks, settings, and statistics |
 | `tabs` | Detect when the active tab leaves YouTube so watch-time tracking stops accurately |
+| `sidePanel` | Open Cognify's dashboard beside the current tab |
 | YouTube host access | Add playback controls and track YouTube watch time |
 
 ---
 
 ## Usage
 
-Click the **Cognify** extension icon or press **Ctrl+Shift+Y** to open the control panel. You can review or remap the shortcut at `chrome://extensions/shortcuts`. Cognify runs on YouTube; it does not inject scripts into other sites. Settings persist across sessions via Chrome Sync.
+Click the **Cognify** extension icon or press **Ctrl+Shift+Y** to open the side panel beside the current tab. You can review or remap the shortcut at `chrome://extensions/shortcuts`. Cognify runs on YouTube; it does not inject scripts into other sites. Settings persist across sessions via Chrome Sync.
 
-In the **Bookmarks** tab, search, filter, and sort saved videos; add notes to timestamps; and organize videos into collections. Long timestamp lists stay compact until expanded. Use the collection options to share a collection as a JSON file, or import and export bookmark data. The **Stats** tab contains watch-time statistics. The **Settings** tab contains keyboard shortcuts and playback and focus controls.
+The side panel opens to **Bookmarks**, where you can search, filter, and sort saved videos; newest saves appear first by default. Add notes to timestamps and organize videos into collections. Save your current search and filter rules as a smart collection to keep matching videos grouped automatically; use **Manage bookmarks** to delete the selected smart collection. On a YouTube watch page, use **Save timestamp** to bookmark the current playback position, then optionally add a note or assign its video to a collection. The **Controls** tab contains playback and focus options, **Stats** shows watch-time statistics, and **Settings** contains keyboard shortcuts and preferences.
 
 ---
 

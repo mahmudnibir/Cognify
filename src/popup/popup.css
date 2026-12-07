@@ -63,10 +63,11 @@ body {
     color: var(--on-surface);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
-    width: 420px;
-    min-height: 600px;
-    max-height: 700px;
-    overflow-y: auto;
+    width: 100%;
+    min-height: 100vh;
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
     overflow-x: hidden;
 }
 
@@ -119,17 +120,20 @@ body[data-theme="light"] [style*="color: #ffffff"] {
 }
 
 body[data-theme="light"] header,
-body[data-theme="light"] .tabs,
 body[data-theme="light"] footer {
+    background: var(--bg-primary) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+body[data-theme="light"] .tabs {
     background: var(--bg-secondary) !important;
     color: var(--text-primary) !important;
     border-color: var(--border-color) !important;
 }
 
-body[data-theme="light"] .tab,
 body[data-theme="light"] h1,
-body[data-theme="light"] .footer-btn,
-body[data-theme="light"] .version {
+body[data-theme="light"] .footer-btn {
     color: var(--text-primary) !important;
 }
 

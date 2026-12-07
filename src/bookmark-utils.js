@@ -107,10 +107,40 @@ function normalizeBookmarkCollections(value) {
     });
   }
 
+  const existingNames = new Set([...collectionNames].map((name) => name.toLowerCase()));
+  const smartIds = new Set();
+  const smartNames = new Set();
+  const smartCollections = (Array.isArray(source.smartCollections) ? source.smartCollections : [])
+    .flatMap((collection) => {
+      if (!collection || typeof collection !== 'object') return [];
+      const id = typeof collection.id === 'string' ? collection.id.trim().slice(0, 80) : '';
+      const name = typeof collection.name === 'string' ? collection.name.trim().slice(0, 40) : '';
+      const rawFilters = collection.filters && typeof collection.filters === 'object' ? collection.filters : {};
+      const filters = {
+        query: typeof rawFilters.query === 'string' ? rawFilters.query.trim().slice(0, 120) : '',
+        label: typeof rawFilters.label === 'string' ? rawFilters.label.trim().slice(0, 80) : '',
+        channel: typeof rawFilters.channel === 'string' ? rawFilters.channel.trim().slice(0, 80) : '',
+        maxDuration: ['600', '1800', '3600'].includes(String(rawFilters.maxDuration)) ? String(rawFilters.maxDuration) : '',
+        since: typeof rawFilters.since === 'string'
+          && /^\d{4}-\d{2}-\d{2}$/.test(rawFilters.since)
+          && Number.isFinite(Date.parse(`${rawFilters.since}T00:00:00`))
+          ? rawFilters.since
+          : '',
+      };
+      const normalizedName = name.toLowerCase();
+      if (!id || !name || normalizedName === 'all' || existingNames.has(normalizedName)
+        || smartIds.has(id) || smartNames.has(normalizedName)
+        || !Object.values(filters).some(Boolean)) return [];
+      smartIds.add(id);
+      smartNames.add(normalizedName);
+      return [{ id, name, filters }];
+    });
+
   return {
     collections: [...collectionNames],
     memberships,
     shared: Array.isArray(source.shared) ? source.shared : [],
+    smartCollections,
   };
 }
 

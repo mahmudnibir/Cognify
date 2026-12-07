@@ -140,14 +140,15 @@
     }
     
     html {
+      height: 100%;
       overflow: hidden;
     }
 
     body {
-      width: 380px;
-      height: 580px;
-      min-height: 580px;
-      max-height: 580px;
+      width: 100%;
+      height: 100vh;
+      min-height: 100vh;
+      max-height: 100vh;
       overflow: hidden;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background: var(--bg-primary);
@@ -161,54 +162,71 @@
     
     /* Tabs */
     .tabs {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      padding: 6px 10px;
       background: var(--bg-secondary);
-      padding: 0;
-      gap: 0;
       border-bottom: 1px solid var(--border-color);
     }
     
     .tab {
-      flex: 1;
-      padding: 14px 8px;
-      text-align: center;
+      display: flex;
+      min-width: 0;
+      min-height: 46px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 5px 2px;
+      border: 1px solid transparent;
+      border-radius: 8px;
       background: transparent;
-      border: none;
       color: var(--text-secondary);
-      font-size: 12px;
-      font-weight: 600;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 1.15;
       cursor: pointer;
-      transition: all 0.2s ease;
-      position: relative;
-      letter-spacing: 0.2px;
-      border-bottom: 2px solid transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
       white-space: nowrap;
     }
-    
-    .tab::after {
-      content: '';
-      position: absolute;
-      bottom: -1px;
-      left: 0;
-      width: 100%;
-      height: 2px;
-      background: var(--accent-color);
-      transform: scaleX(0);
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    .tab svg {
+      width: 15px;
+      height: 15px;
+      flex: 0 0 auto;
+      color: currentColor;
     }
     
-    .tab:hover {
+    .tab:hover:not(.active) {
       color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.03);
+      background: var(--bg-tertiary);
+      border-color: var(--border-color);
     }
     
     .tab.active {
       color: var(--text-primary);
-      background: transparent;
+      background: var(--bg-card);
+      border-color: var(--border-color);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
-    
-    .tab.active::after {
-      transform: scaleX(1);
+
+    .tab.active svg {
+      color: var(--accent-color);
+    }
+
+    .tab:focus-visible {
+      outline: 2px solid var(--speed-accent);
+      outline-offset: 1px;
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tab {
+        transition: none;
+      }
     }
     
     .tab-content {
@@ -224,16 +242,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 16px;
-      background: var(--bg-tertiary);
-      backdrop-filter: blur(10px);
+      padding: 8px 16px;
+      background: var(--bg-primary);
       border-bottom: 1px solid var(--border-color);
     }
     
     .header-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       color: #ffffff;
     }
 
@@ -241,24 +258,25 @@
       position: relative;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
     }
 
     .header-action {
       display: flex;
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       align-items: center;
       justify-content: center;
       border: 0;
-      border-radius: 50%;
+      border-radius: 6px;
       background: transparent;
       color: var(--text-secondary);
       cursor: pointer;
-      transition: color 0.18s ease;
+      transition: background 0.18s ease, color 0.18s ease;
     }
 
     .header-action:hover {
+      background: var(--bg-card-hover);
       color: var(--text-primary);
     }
 
@@ -326,6 +344,7 @@
       top: 54px;
       right: 16px;
       width: 360px;
+      max-width: calc(100vw - 32px);
       max-height: 420px;
       align-items: stretch;
       overflow: hidden;
@@ -483,8 +502,8 @@
     }
     
     .logo { 
-      width: 28px; 
-      height: 28px;
+      width: 24px;
+      height: 24px;
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -493,7 +512,7 @@
     }
     .logo img { width: 100%; height: 100%; object-fit: contain; }
     
-    h1 { font-size: 15px; font-weight: 600; line-height: 1.2; letter-spacing: -0.3px; }
+    h1 { font-size: 14px; font-weight: 600; line-height: 1.2; letter-spacing: -0.2px; }
     
     /* Main */
     main {
@@ -1896,33 +1915,30 @@
     /* Footer */
     footer {
       border-top: 1px solid var(--border-color);
-      padding: 10px 16px;
-      background: var(--bg-tertiary);
-      backdrop-filter: blur(10px);
+      padding: 4px 16px;
+      background: var(--bg-primary);
     }
     
     .footer-content {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 10px;
-      gap: 12px;
+      font-size: 11px;
+      gap: 8px;
     }
     
     .footer-brand {
       display: flex;
       align-items: center;
-      gap: 9px;
-      color: var(--text-primary);
+      gap: 8px;
+      color: var(--text-secondary);
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 500;
     }
     
     .version {
-      padding-left: 9px;
-      border-left: 1px solid var(--border-color);
       color: var(--text-secondary);
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 500;
     }
     
@@ -1930,13 +1946,13 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      min-height: 32px;
-      padding: 6px 8px;
+      min-height: 28px;
+      padding: 4px 8px;
       border-radius: 6px;
       background: transparent;
       color: var(--text-secondary);
       cursor: pointer;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 600;
       text-decoration: none;
       transition: color 0.2s, background 0.2s;
@@ -2006,6 +2022,91 @@
       outline-offset: 2px;
     }
 
+    .bookmark-save-current {
+      align-items: center;
+      background: var(--icon-bg);
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--accent-color);
+      cursor: pointer;
+      display: inline-flex;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      gap: 6px;
+      justify-content: center;
+      min-height: 30px;
+      padding: 0 9px;
+      transition: background 0.18s, color 0.18s;
+      white-space: nowrap;
+    }
+
+    .bookmark-save-current:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .bookmark-save-current:focus-visible {
+      outline: 2px solid var(--speed-accent);
+      outline-offset: 2px;
+    }
+
+    .bookmark-save-current:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .bookmark-save-current svg {
+      height: 14px;
+      width: 14px;
+    }
+
+    .bookmark-save-status {
+      align-items: flex-start;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      gap: 6px;
+      margin: 0 0 8px;
+    }
+
+    .bookmark-save-status[hidden],
+    .bookmark-save-followups[hidden] {
+      display: none;
+    }
+
+    .bookmark-save-followups {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .bookmark-save-followup {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      color: var(--text-primary);
+      cursor: pointer;
+      font: inherit;
+      font-size: 10px;
+      padding: 5px 8px;
+    }
+
+    .bookmark-save-followup:hover,
+    .bookmark-save-followup:focus-visible {
+      background: var(--bg-card-hover);
+      outline: 2px solid var(--speed-accent);
+      outline-offset: 1px;
+    }
+
+    .bookmark-shortcut-hint {
+      flex: 0 0 auto;
+      position: relative;
+      right: auto;
+      top: auto;
+    }
+
     .bookmark-library-manage-menu {
       background: var(--bg-card);
       border: 1px solid var(--border-color);
@@ -2034,6 +2135,10 @@
       text-align: left;
       text-transform: none;
       width: 100%;
+    }
+
+    .bookmark-menu-action[hidden] {
+      display: none;
     }
 
     .bookmark-menu-action:hover,
@@ -2084,7 +2189,11 @@
     .bookmark-thumbnail { background: var(--bg-card); border-radius: 5px; flex: 0 0 92px; height: 52px; object-fit: cover; width: 92px; }
     .bookmark-video-body { min-width: 0; flex: 1; padding-right: 40px; }
     .bookmark-video-title { color: var(--text-primary); display: block; font-size: 11px; font-weight: 700; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bookmark-video-meta { color: var(--text-secondary); font-size: 9px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bookmark-video-count { color: var(--text-secondary); font-size: 9px; margin-top: 2px; }
+    .bookmark-video-collections { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .bookmark-video-collections[hidden] { display: none; }
+    .bookmark-video-collection { background: var(--icon-bg); border-radius: 4px; color: var(--text-secondary); font-size: 8px; line-height: 1.4; max-width: 90px; overflow: hidden; padding: 2px 5px; text-overflow: ellipsis; white-space: nowrap; }
     .bookmark-times { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .bookmark-expand-toggle { background: transparent; border: 0; color: var(--text-secondary); cursor: pointer; font: inherit; font-size: 9px; margin-top: 6px; padding: 2px 0; }
     .bookmark-expand-toggle:hover, .bookmark-expand-toggle:focus-visible { color: var(--text-primary); text-decoration: underline; }
@@ -2143,16 +2252,28 @@
       </div>
     </header>
     
-    <div class="tabs">
-      <button class="tab active" data-tab="general">General</button>
-      <button class="tab" data-tab="stats">Stats</button>
-      <button class="tab" data-tab="bookmarks">Bookmarks</button>
-      <button class="tab" data-tab="advanced">Settings</button>
-    </div>
+    <nav class="tabs" role="tablist" aria-label="Cognify sections">
+      <button class="tab active" id="tab-bookmarks" type="button" role="tab" aria-selected="true" aria-controls="bookmarks" tabindex="0" data-tab="bookmarks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-3.5L6 21V4Z"></path></svg>
+        <span>Bookmarks</span>
+      </button>
+      <button class="tab" id="tab-general" type="button" role="tab" aria-selected="false" aria-controls="general" tabindex="-1" data-tab="general">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="8" cy="6" r="2" fill="var(--bg-secondary)"></circle><circle cx="15" cy="12" r="2" fill="var(--bg-secondary)"></circle><circle cx="10" cy="18" r="2" fill="var(--bg-secondary)"></circle></svg>
+        <span>Controls</span>
+      </button>
+      <button class="tab" id="tab-stats" type="button" role="tab" aria-selected="false" aria-controls="stats" tabindex="-1" data-tab="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><rect x="7" y="12" width="3" height="5" rx="1"></rect><rect x="13" y="8" width="3" height="9" rx="1"></rect><rect x="19" y="4" width="3" height="13" rx="1"></rect></svg>
+        <span>Stats</span>
+      </button>
+      <button class="tab" id="tab-advanced" type="button" role="tab" aria-selected="false" aria-controls="advanced" tabindex="-1" data-tab="advanced">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
     
     <main id="mainContent">
-      <!-- General Tab -->
-      <div class="tab-content active" id="general">
+      <!-- Controls Tab -->
+      <div class="tab-content" id="general" role="tabpanel" aria-labelledby="tab-general" aria-hidden="true" tabindex="0">
       <!-- Speed Control -->
       <section class="speed-section">
         <h2>Speed Control</h2>
@@ -2368,7 +2489,7 @@
       
       <!-- General Settings -->
       <section>
-        <h2>General Settings</h2>
+        <h2>Playback &amp; Behavior</h2>
         <div class="setting-item setting-item-full" id="autoSkipAdsFeature" style="display:none;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div class="setting-icon">
@@ -2767,7 +2888,7 @@
       </div>
       
       <!-- Stats Tab -->
-      <div class="tab-content" id="stats">
+      <div class="tab-content" id="stats" role="tabpanel" aria-labelledby="tab-stats" aria-hidden="true" tabindex="0">
 
       <!-- Platform Statistics -->
       <section>
@@ -2953,31 +3074,35 @@
 
       </div>
 
-      <div class="tab-content" id="bookmarks"></div>
+      <div class="tab-content active" id="bookmarks" role="tabpanel" aria-labelledby="tab-bookmarks" aria-hidden="false" tabindex="0"></div>
 
       <!-- Settings Tab -->
-      <div class="tab-content" id="advanced">
+      <div class="tab-content" id="advanced" role="tabpanel" aria-labelledby="tab-advanced" aria-hidden="true" tabindex="0">
 
       <!-- Bookmarks -->
       <section id="bookmarkSection">
-        <div class="info-hint-heading">
-          <h2>Bookmarks</h2>
-          <details class="info-hint">
-            <summary aria-label="Show bookmark shortcut tip" aria-controls="bookmarkShortcutHint">?</summary>
-            <div class="profile-popover info-hint-card" id="bookmarkShortcutHint" role="status" aria-live="polite">
-              <span class="profile-popover-question" aria-hidden="true">?</span>
-              <div class="profile-popover-copy">
-                <div class="profile-popover-title">Bookmark shortcut</div>
-                <p class="profile-popover-message">Press <kbd>P</kbd> while watching a YouTube video to save a timestamp bookmark.</p>
-              </div>
-              <button class="profile-popover-close info-hint-close" type="button" aria-label="Close bookmark shortcut tip">×</button>
-            </div>
-          </details>
-        </div>
         <div class="bookmark-library-panel">
           <div class="bookmark-library-header">
             <span>Saved videos</span>
+            <details class="info-hint bookmark-shortcut-hint">
+              <summary aria-label="Show bookmark shortcut tip" aria-controls="bookmarkShortcutHint">?</summary>
+              <div class="profile-popover info-hint-card" id="bookmarkShortcutHint" role="status" aria-live="polite">
+                <span class="profile-popover-question" aria-hidden="true">?</span>
+                <div class="profile-popover-copy">
+                  <div class="profile-popover-title">Bookmark shortcut</div>
+                  <p class="profile-popover-message">Press <kbd>P</kbd> while watching a YouTube video to save a timestamp bookmark.</p>
+                </div>
+                <button class="profile-popover-close info-hint-close" type="button" aria-label="Close bookmark shortcut tip">×</button>
+              </div>
+            </details>
             <div class="bookmark-library-header-actions">
+              <button class="bookmark-save-current" id="bookmarkSaveCurrentBtn" type="button" disabled title="Open a YouTube video to save a timestamp">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-3.5L6 21V4Z"></path>
+                  <path d="M12 6v6M9 9h6"></path>
+                </svg>
+                Save timestamp
+              </button>
               <div class="bookmark-library-manage">
                 <button class="bookmark-manage-toggle" id="bookmarkManageToggle" type="button" aria-label="More bookmark options" title="More bookmark options" aria-controls="bookmarkManageMenu" aria-expanded="false">
                   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -2990,6 +3115,8 @@
                   <button class="bookmark-menu-action" id="bookmarkSelectionModeToggle" type="button" aria-label="Select videos" aria-pressed="false" title="Select videos"><span id="bookmarkSelectionModeLabel">Select videos</span></button>
                   <div class="bookmark-menu-divider"></div>
                   <button class="bookmark-menu-action" id="newBookmarkFolderBtn" type="button">New collection</button>
+                  <button class="bookmark-menu-action" id="newSmartCollectionBtn" type="button">Save filters as smart collection</button>
+                  <button class="bookmark-menu-action" id="deleteSmartCollectionBtn" type="button" hidden>Delete selected smart collection</button>
                   <button class="bookmark-menu-action" id="shareBookmarkCollectionBtn" type="button">Share collection</button>
                   <div class="bookmark-menu-divider"></div>
                   <button class="bookmark-menu-action" id="exportBookmarksBtn" type="button">Export bookmarks</button>
@@ -2997,6 +3124,13 @@
                   <button class="bookmark-menu-action" id="importBookmarksBtn" type="button">Import bookmarks</button>
                 </div>
               </div>
+            </div>
+          </div>
+          <div class="bookmark-save-status" id="bookmarkSaveStatus" hidden>
+            <span id="bookmarkSaveStatusText" role="status" aria-live="polite"></span>
+            <div class="bookmark-save-followups" id="bookmarkSaveFollowups" hidden>
+              <button class="bookmark-save-followup" id="bookmarkSaveAddNote" type="button">Add note</button>
+              <button class="bookmark-save-followup" id="bookmarkSaveAddCollection" type="button">Add to collection</button>
             </div>
           </div>
           <div class="bookmark-library-search-row">
@@ -3011,20 +3145,20 @@
           <div class="bookmark-library-toolbar">
             <div class="cognify-select" id="bookmarkFolderPicker">
               <button class="cognify-select-trigger" id="bookmarkFolderTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-                <span id="bookmarkFolderLabel">All collections</span><span class="cognify-select-arrow" aria-hidden="true"></span>
+                <span id="bookmarkFolderLabel">All saved videos</span><span class="cognify-select-arrow" aria-hidden="true"></span>
               </button>
               <div class="cognify-select-options" id="bookmarkFolderOptions" role="listbox" aria-label="Bookmark collection" hidden></div>
             </div>
-            <select id="bookmarkFolderSelect" aria-hidden="true" tabindex="-1" hidden><option value="all">All collections</option></select>
+            <select id="bookmarkFolderSelect" aria-hidden="true" tabindex="-1" hidden><option value="all">All saved videos</option></select>
             <div class="cognify-select" id="bookmarkSortPicker">
               <button class="cognify-select-trigger" id="bookmarkSortTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
-                <span id="bookmarkSortLabel">Most bookmarks</span><span class="cognify-select-arrow" aria-hidden="true"></span>
+                <span id="bookmarkSortLabel">Recently saved</span><span class="cognify-select-arrow" aria-hidden="true"></span>
               </button>
               <div class="cognify-select-options" id="bookmarkSortOptions" role="listbox" aria-label="Sort bookmarks" hidden></div>
             </div>
             <select id="bookmarkSortFilter" aria-hidden="true" tabindex="-1" hidden>
               <option value="most">Most bookmarks</option>
-              <option value="recent">Recently saved</option>
+              <option value="recent" selected>Recently saved</option>
               <option value="title">Title A-Z</option>
             </select>
           </div>
@@ -3323,7 +3457,7 @@
     
     <footer>
       <div class="footer-content">
-        <div class="footer-brand">Cognify <span class="version">v3.9.0</span></div>
+        <div class="footer-brand"><span class="version">v1.0.0</span></div>
         <a href="https://mahmudnibir.github.io/Cognify/" target="_blank" rel="noopener noreferrer" class="footer-link" title="Open the Cognify website in a new tab">
           Website
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

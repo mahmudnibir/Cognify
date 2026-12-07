@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [1.0.0] — 2026-11-24
+
+### Added
+- First Chrome Web Store release of Cognify, bringing the existing playback, bookmark, focus, and watch-statistics features to the store.
+- Open the Cognify dashboard in Chrome's side panel beside the current tab.
+
+### Changed
+- Set the public extension version to `1.0.0` across the manifest, README, landing page, and popup.
+
+---
+
 ## [3.8.0] — 2026-03-08
 
 ### Added
