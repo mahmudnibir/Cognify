@@ -469,6 +469,29 @@
       addBookmarkAtCurrentTime(sendResponse);
       return true;
     }
+    if (request.action === 'refreshBookmarks') {
+      const currentStorageKey = storageKey;
+      if (!currentStorageKey) {
+        sendResponse({ success: false });
+        return false;
+      }
+      getBookmarkStorage((storage) => {
+        storage.get([currentStorageKey], (result) => {
+          if (chrome.runtime.lastError || storageKey !== currentStorageKey) {
+            sendResponse({ success: false });
+            return;
+          }
+          bookmarks = Array.isArray(result[currentStorageKey]) ? result[currentStorageKey] : [];
+          bookmarks.sort((a, b) => a.time - b.time);
+          currentIndex = video ? bookmarks.findIndex((bookmark) => bookmark.time === Math.floor(video.currentTime)) : -1;
+          refreshMarkers();
+          refreshBookmarkList();
+          updateBookmarkNavigationState();
+          sendResponse({ success: true });
+        });
+      });
+      return true;
+    }
     if (request.action === 'updateSettings') {
       const videoEl = document.querySelector('video');
       // Apply pitch correction immediately if present

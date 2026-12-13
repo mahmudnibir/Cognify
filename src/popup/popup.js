@@ -602,6 +602,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const shareBookmarkCollectionBtn = document.getElementById('shareBookmarkCollectionBtn');
   const profilePreset = document.getElementById('profilePreset');
   const themePreference = document.getElementById('themePreference');
+  const openInSidePanelCheckbox = document.getElementById('openInSidePanel');
   const startTutorialBtn = document.getElementById('startTutorialBtn');
   const whatsNewBtn = document.getElementById('whatsNewBtn');
   const tipsGuideBtn = document.getElementById('tipsGuideBtn');
@@ -1023,6 +1024,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function refreshActiveVideoBookmarks(videoId) {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs[0];
+      let activeVideoId = '';
+      try {
+        activeVideoId = new URL(tab?.url || '').searchParams.get('v') || '';
+      } catch (_) {
+        return;
+      }
+      if (!tab?.id || activeVideoId !== videoId) return;
+      chrome.tabs.sendMessage(tab.id, { action: 'refreshBookmarks' }, () => {
+        if (chrome.runtime.lastError) {
+          console.error('Could not refresh YouTube bookmark markers:', chrome.runtime.lastError);
+        }
+      });
+    });
+  }
+
   function showBookmarkUndoNotice() {
     if (!bookmarkLibrary || !bookmarkUndoEntry) return;
     const remainingSeconds = Math.max(0, Math.ceil((bookmarkUndoEntry.expiresAt - Date.now()) / 1000));
@@ -1068,16 +1087,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const storageKey = `yt_bm_${videoId}`;
     getBookmarkLibraryStorage((storage) => {
       storage.get([storageKey], (result) => {
+        const readError = chrome.runtime.lastError?.message;
+        if (readError) {
+          showToast(`Could not load bookmarks for deletion: ${readError}`, 'error');
+          return;
+        }
         const currentBookmarks = Array.isArray(result[storageKey]) ? result[storageKey] : [];
         const deletedBookmarks = currentBookmarks.filter((bookmark) => times.includes(Number(bookmark.time)));
         const remainingBookmarks = currentBookmarks.filter((bookmark) => !times.includes(Number(bookmark.time)));
         if (!deletedBookmarks.length) return;
 
         storage.set({ [storageKey]: remainingBookmarks }, () => {
-          if (chrome.runtime.lastError) return;
+          const writeError = chrome.runtime.lastError?.message;
+          if (writeError) {
+            showToast(`Could not delete bookmarks: ${writeError}`, 'error');
+            return;
+          }
           clearTimeout(bookmarkUndoTimer);
           bookmarkUndoEntry = {
             storageKey,
+            storage,
             bookmarks: deletedBookmarks,
             expiresAt: Date.now() + 10000
           };
@@ -1095,14 +1124,44 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!bookmarkUndoEntry || bookmarkUndoEntry.expiresAt <= Date.now()) return;
     const entry = bookmarkUndoEntry;
     clearTimeout(bookmarkUndoTimer);
-    getBookmarkLibraryStorage((storage) => {
-      storage.get([entry.storageKey], (result) => {
-        const currentBookmarks = Array.isArray(result[entry.storageKey]) ? result[entry.storageKey] : [];
-        storage.set({ [entry.storageKey]: [...currentBookmarks, ...entry.bookmarks] }, () => {
-          if (chrome.runtime.lastError) return;
-          bookmarkUndoEntry = null;
-          loadBookmarkLibrary();
-        });
+    bookmarkUndoEntry = null;
+    loadBookmarkLibrary();
+    const restoreUndoWindow = () => {
+      const remainingTime = entry.expiresAt - Date.now();
+      if (remainingTime <= 0) return;
+      bookmarkUndoEntry = entry;
+      bookmarkUndoTimer = setTimeout(() => {
+        bookmarkUndoEntry = null;
+        loadBookmarkLibrary();
+      }, remainingTime);
+      loadBookmarkLibrary();
+    };
+    entry.storage.get([entry.storageKey], (result) => {
+      const readError = chrome.runtime.lastError?.message;
+      if (readError) {
+        showToast(`Could not restore bookmarks: ${readError}`, 'error');
+        restoreUndoWindow();
+        return;
+      }
+      if (entry.expiresAt <= Date.now()) return;
+      const currentBookmarks = Array.isArray(result[entry.storageKey]) ? result[entry.storageKey] : [];
+      const bookmarksToRestore = entry.bookmarks.filter((bookmark) => (
+        !currentBookmarks.some((current) => Number(current.time) === Number(bookmark.time))
+      ));
+      if (!bookmarksToRestore.length) {
+        showToast('Those bookmarks are already present.', 'info');
+        return;
+      }
+      entry.storage.set({
+        [entry.storageKey]: CognifyBookmarkUtils.sortBookmarks([...currentBookmarks, ...bookmarksToRestore])
+      }, () => {
+        const writeError = chrome.runtime.lastError?.message;
+        if (writeError) {
+          showToast(`Could not restore bookmarks: ${writeError}`, 'error');
+          restoreUndoWindow();
+          return;
+        }
+        loadBookmarkLibrary();
       });
     });
   }
@@ -1382,6 +1441,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const count = document.createElement('div');
       count.className = 'bookmark-video-count';
       count.textContent = `${bookmarks.length} bookmark${bookmarks.length === 1 ? '' : 's'}`;
+      const details = document.createElement('div');
+      details.className = 'bookmark-video-details';
+      details.appendChild(count);
       const collectionTags = document.createElement('div');
       collectionTags.className = 'bookmark-video-collections';
       const assignedCollections = bookmarkCollections.memberships[videoId] || [];
@@ -1400,6 +1462,7 @@ document.addEventListener('DOMContentLoaded', () => {
         collectionTags.appendChild(overflowChip);
       }
       collectionTags.hidden = assignedCollections.length === 0;
+      details.appendChild(collectionTags);
       const times = document.createElement('div');
       times.className = 'bookmark-times';
       times.id = `bookmark-times-${videoId}`;
@@ -1448,6 +1511,9 @@ document.addEventListener('DOMContentLoaded', () => {
         addTimestampAction(mark.label ? 'Edit note' : 'Add note', () => {
           openBookmarkNoteDialog(videoId, Number(mark.time), mark.label || '', button);
         });
+        addTimestampAction('Edit timestamp', () => {
+          openBookmarkTimeDialog(videoId, Number(mark.time), duration, button);
+        });
         button.addEventListener('click', (event) => {
           event.stopPropagation();
           const shouldOpen = timeMenu.hidden;
@@ -1459,7 +1525,7 @@ document.addEventListener('DOMContentLoaded', () => {
         timeActions.append(button, timeMenu);
         times.appendChild(timeActions);
       });
-      body.append(title, metadata, count, collectionTags, times);
+      body.append(title, metadata, details, times);
       if (bookmarks.length > 3) {
         const expandButton = document.createElement('button');
         expandButton.className = 'bookmark-expand-toggle';
@@ -1864,6 +1930,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
           dialog.close();
+          refreshActiveVideoBookmarks(videoId);
           loadBookmarkLibrary();
         });
       }));
@@ -1877,6 +1944,119 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     dialog.actions.append(cancelButton, saveButton);
     textarea.focus();
+  }
+
+  function openBookmarkTimeDialog(videoId, time, duration, returnFocusElement) {
+    const dialog = createBookmarkDialog(
+      'Edit bookmark timestamp',
+      'Enter the new position in minutes:seconds or hours:minutes:seconds.',
+      returnFocusElement
+    );
+    const label = document.createElement('label');
+    label.className = 'modal-label';
+    label.textContent = 'Timestamp';
+    label.htmlFor = 'bookmarkTimeInput';
+    const input = document.createElement('input');
+    input.className = 'modal-input bookmark-dialog-input';
+    input.id = 'bookmarkTimeInput';
+    input.type = 'text';
+    input.inputMode = 'numeric';
+    input.autocomplete = 'off';
+    input.maxLength = 12;
+    input.value = formatBookmarkTime(time);
+    input.placeholder = 'e.g. 1:25 or 1:02:30';
+    input.setAttribute('aria-label', 'New bookmark timestamp');
+    const feedback = document.createElement('div');
+    feedback.className = 'bookmark-dialog-feedback';
+    dialog.body.append(label, input, feedback);
+
+    const cancelButton = document.createElement('button');
+    cancelButton.className = 'modal-btn modal-btn-secondary';
+    cancelButton.type = 'button';
+    cancelButton.textContent = 'Cancel';
+    cancelButton.addEventListener('click', dialog.close);
+    const saveButton = document.createElement('button');
+    saveButton.className = 'modal-btn modal-btn-primary';
+    saveButton.type = 'button';
+    saveButton.textContent = 'Save timestamp';
+    const saveTimestamp = () => {
+      if (saveButton.disabled) return;
+      const newTime = CognifyBookmarkUtils.parseBookmarkTime(input.value);
+      if (newTime === null) {
+        feedback.textContent = 'Use a valid time such as 1:25 or 1:02:30.';
+        input.focus();
+        return;
+      }
+      if (Number(duration) > 0 && newTime > Math.floor(Number(duration))) {
+        feedback.textContent = `This video is ${formatBookmarkTime(duration)} long. Enter a timestamp within the video.`;
+        input.focus();
+        return;
+      }
+
+      const storageKey = `yt_bm_${videoId}`;
+      input.disabled = true;
+      cancelButton.disabled = true;
+      saveButton.disabled = true;
+      dialog.modal.dataset.busy = 'true';
+      getBookmarkLibraryStorage((storage) => storage.get([storageKey], (result) => {
+        const readError = chrome.runtime.lastError?.message;
+        if (readError) {
+          input.disabled = false;
+          cancelButton.disabled = false;
+          saveButton.disabled = false;
+          delete dialog.modal.dataset.busy;
+          feedback.textContent = `Could not load this bookmark: ${readError}`;
+          return;
+        }
+        const currentBookmarks = Array.isArray(result[storageKey]) ? result[storageKey] : [];
+        const existingIndex = currentBookmarks.findIndex((bookmark) => Number(bookmark.time) === time);
+        if (existingIndex < 0) {
+          input.disabled = false;
+          cancelButton.disabled = false;
+          saveButton.disabled = false;
+          delete dialog.modal.dataset.busy;
+          feedback.textContent = 'This timestamp no longer exists. Reopen the bookmarks list and try again.';
+          return;
+        }
+        if (newTime !== time && currentBookmarks.some((bookmark) => Number(bookmark.time) === newTime)) {
+          input.disabled = false;
+          cancelButton.disabled = false;
+          saveButton.disabled = false;
+          delete dialog.modal.dataset.busy;
+          feedback.textContent = 'A bookmark already exists at that timestamp.';
+          input.focus();
+          return;
+        }
+
+        const updatedBookmarks = currentBookmarks.map((bookmark, index) => (
+          index === existingIndex ? { ...bookmark, time: newTime } : bookmark
+        ));
+        storage.set({ [storageKey]: CognifyBookmarkUtils.sortBookmarks(updatedBookmarks) }, () => {
+          const writeError = chrome.runtime.lastError?.message;
+          if (writeError) {
+            input.disabled = false;
+            cancelButton.disabled = false;
+            saveButton.disabled = false;
+            delete dialog.modal.dataset.busy;
+            feedback.textContent = `Could not save this timestamp: ${writeError}`;
+            return;
+          }
+          dialog.close();
+          refreshActiveVideoBookmarks(videoId);
+          loadBookmarkLibrary();
+        });
+      }));
+    };
+    saveButton.addEventListener('click', saveTimestamp);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        saveTimestamp();
+      }
+    });
+    dialog.actions.append(cancelButton, saveButton);
+    input.focus();
+    input.select();
   }
 
   function openBookmarkCollectionAssignmentDialog(videoIdsOverride = null, returnFocusElement = bookmarkFolderTrigger) {
@@ -2208,7 +2388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!bookmarkSaveCurrentBtn) return;
     if (!globalThis.chrome?.tabs?.query) {
       bookmarkSaveCurrentBtn.disabled = true;
-      if (!savedBookmarkForQuickActions) showBookmarkSaveFeedback('Open a YouTube watch page to save a timestamp.');
+      if (!savedBookmarkForQuickActions && bookmarkSaveStatus) bookmarkSaveStatus.hidden = true;
       return;
     }
 
@@ -2229,7 +2409,8 @@ document.addEventListener('DOMContentLoaded', () => {
           bookmarkSaveStatus.hidden = true;
           if (bookmarkSaveFollowups) bookmarkSaveFollowups.hidden = true;
         } else {
-          showBookmarkSaveFeedback('Open a YouTube watch page to save a timestamp.');
+          bookmarkSaveStatus.hidden = true;
+          if (bookmarkSaveFollowups) bookmarkSaveFollowups.hidden = true;
         }
       }
     });
@@ -2851,12 +3032,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const prefersLight = window.matchMedia?.('(prefers-color-scheme: light)').matches;
     const activeTheme = preference === 'system' ? (prefersLight ? 'light' : 'dark') : preference;
     document.body.dataset.theme = activeTheme;
-    const themeToggle = document.getElementById('headerThemeToggle');
-    if (themeToggle) {
-      const nextTheme = activeTheme === 'light' ? 'dark' : 'light';
-      themeToggle.title = `Switch to ${nextTheme} theme`;
-      themeToggle.setAttribute('aria-label', `Switch to ${nextTheme} theme`);
-    }
   }
 
   if (globalThis.chrome?.storage?.sync) chrome.storage.sync.get({ themePreference: 'system', profilePreset: '' }, (data) => {
@@ -2864,18 +3039,25 @@ document.addEventListener('DOMContentLoaded', () => {
     if (profilePreset) profilePreset.value = data.profilePreset;
     applyTheme(data.themePreference);
   });
+  if (globalThis.chrome?.storage?.sync) chrome.storage.sync.get({ openInSidePanel: true }, (data) => {
+    if (chrome.runtime.lastError) {
+      console.error('Could not load the extension button view preference:', chrome.runtime.lastError);
+      return;
+    }
+    if (openInSidePanelCheckbox) openInSidePanelCheckbox.checked = data.openInSidePanel !== false;
+  });
+  openInSidePanelCheckbox?.addEventListener('change', () => {
+    if (!globalThis.chrome?.storage?.sync) return;
+    chrome.storage.sync.set({ openInSidePanel: openInSidePanelCheckbox.checked }, () => {
+      if (chrome.runtime.lastError) {
+        console.error('Could not save the extension button view preference:', chrome.runtime.lastError);
+        openInSidePanelCheckbox.checked = !openInSidePanelCheckbox.checked;
+      }
+    });
+  });
   themePreference?.addEventListener('change', () => {
     applyTheme(themePreference.value);
     if (globalThis.chrome?.storage?.sync) chrome.storage.sync.set({ themePreference: themePreference.value });
-  });
-  document.getElementById('headerThemeToggle')?.addEventListener('click', () => {
-    const nextTheme = document.body.dataset.theme === 'light' ? 'dark' : 'light';
-    if (themePreference) {
-      themePreference.value = nextTheme;
-      themePreference.dispatchEvent(new Event('change'));
-    } else {
-      applyTheme(nextTheme);
-    }
   });
   profilePreset?.addEventListener('change', () => {
     const settings = profileSettings[profilePreset.value];
@@ -3077,11 +3259,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // Tab switching functionality
   const tabs = document.querySelectorAll('.tab');
   const tabContents = document.querySelectorAll('.tab-content');
+  const sectionPickerButton = document.getElementById('sectionPickerButton');
+  const sectionPickerLabel = document.getElementById('sectionPickerLabel');
+  const sectionPickerMenu = document.getElementById('sectionPickerMenu');
+  const sectionPickerOptions = Array.from(sectionPickerMenu.querySelectorAll('.section-picker-option'));
+
+  const closeSectionPicker = () => {
+    sectionPickerMenu.hidden = true;
+    sectionPickerButton.setAttribute('aria-expanded', 'false');
+  };
+
+  const syncSectionPicker = (selectedTab) => {
+    const selectedLabel = selectedTab.querySelector('span')?.textContent.trim();
+    if (!selectedLabel) return;
+    sectionPickerLabel.textContent = selectedLabel;
+    sectionPickerButton.setAttribute('aria-label', `Choose section, current section: ${selectedLabel}`);
+    sectionPickerOptions.forEach((option) => {
+      option.setAttribute('aria-current', String(option.dataset.sectionTab === selectedTab.id ? 'page' : 'false'));
+    });
+  };
 
   const activateTab = (tab, moveFocus = false) => {
     const targetTab = tab?.getAttribute('data-tab');
     const targetContent = targetTab ? document.getElementById(targetTab) : null;
     if (!targetContent) return;
+    const mainContent = document.getElementById('mainContent');
+    mainContent?.classList.toggle('bookmarks-active', targetTab === 'bookmarks');
+    mainContent?.classList.toggle('notes-active', targetTab === 'notes');
 
     tabs.forEach((item) => {
       const isSelected = item === tab;
@@ -3089,6 +3293,8 @@ document.addEventListener('DOMContentLoaded', () => {
       item.setAttribute('aria-selected', String(isSelected));
       item.tabIndex = isSelected ? 0 : -1;
     });
+    syncSectionPicker(tab);
+    closeSectionPicker();
     tabContents.forEach((content) => {
       const isActive = content === targetContent;
       content.classList.toggle('active', isActive);
@@ -3100,6 +3306,31 @@ document.addEventListener('DOMContentLoaded', () => {
       requestAnimationFrame(() => updateProdGraph());
     }
   };
+
+  sectionPickerButton.addEventListener('click', () => {
+    const shouldOpen = sectionPickerMenu.hidden;
+    sectionPickerMenu.hidden = !shouldOpen;
+    sectionPickerButton.setAttribute('aria-expanded', String(shouldOpen));
+    if (shouldOpen) {
+      sectionPickerMenu.querySelector('[aria-current="page"]')?.focus();
+    }
+  });
+  sectionPickerMenu.addEventListener('click', (event) => {
+    const option = event.target.closest('.section-picker-option');
+    if (!option) return;
+    document.getElementById(option.dataset.sectionTab)?.click();
+    closeSectionPicker();
+    sectionPickerButton.focus();
+  });
+  sectionPickerMenu.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    closeSectionPicker();
+    sectionPickerButton.focus();
+  });
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.section-picker')) closeSectionPicker();
+  });
 
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => activateTab(tab));
@@ -3124,7 +3355,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step 1: Initial confirmation
     const confirmed = await showModal({
       title: 'Clear All Data',
-      message: 'This will permanently delete all your bookmarks, settings, and video-specific speeds. This action cannot be undone.',
+      message: 'This will permanently delete your bookmarks, screenshot notes, settings, and video-specific speeds. This action cannot be undone.',
       warning: '⚠️ This is a destructive action and cannot be reversed.',
       buttons: [
         { text: 'Cancel', type: 'secondary' },
@@ -3147,7 +3378,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step 3: Offer to export data
     const exportData = await showModal({
       title: 'Export Data First?',
-      message: 'Would you like to export your bookmarks before deleting everything? This will download a backup file.',
+      message: 'Would you like to export your bookmarks before deleting everything? Screenshot notes are stored separately and must be exported from the Notes tab first if you want to keep them.',
       buttons: [
         { text: 'Cancel', type: 'cancel' },
         { text: 'Skip & Delete', type: 'skip' },
@@ -3429,13 +3660,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Perform the actual data clearing
-  function performClearData() {
+  async function performClearData() {
+    try {
+      await window.CognifyNotes.clearAll();
+    } catch (error) {
+      showModal({
+        title: 'Could Not Clear Notes',
+        message: `Local notes could not be cleared: ${error.message}`,
+        buttons: [{ text: 'Close', type: 'primary' }]
+      });
+      return;
+    }
+
     chrome.storage.local.clear(() => {
       chrome.storage.sync.clear(() => {
         // Show success message
         showModal({
           title: 'Data Cleared',
-          message: 'All data has been successfully deleted. The extension will now reset to default settings.',
+          message: 'Chrome-stored data has been deleted. Image files saved in your selected folder are separate files and were not removed; delete them from that folder if you want to erase those copies too. The extension will now reset to default settings.',
           buttons: [
             { text: 'Close', type: 'primary' }
           ]

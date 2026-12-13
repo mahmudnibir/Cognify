@@ -19,10 +19,36 @@ function addErrorLog(message, source = 'background', error = null) {
   });
 }
 
-chrome.action.onClicked.addListener((tab) => {
-  chrome.sidePanel.open({ windowId: tab.windowId }).catch((error) => {
-    addErrorLog('Could not open the side panel from the extension button', 'background', error);
+function configureActionView(openInSidePanel) {
+  const popup = openInSidePanel ? '' : 'src/popup/popup.html';
+  const title = openInSidePanel ? 'Open Cognify side panel' : 'Open Cognify popup';
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: openInSidePanel }).catch((error) => {
+    addErrorLog('Could not update the extension button panel behavior', 'background', error);
   });
+  chrome.action.setPopup({ popup }).catch((error) => {
+    addErrorLog('Could not update the extension button view', 'background', error);
+  });
+  chrome.action.setTitle({ title }).catch((error) => {
+    addErrorLog('Could not update the extension button title', 'background', error);
+  });
+}
+
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((error) => {
+  addErrorLog('Could not enable the extension button side panel', 'background', error);
+});
+
+chrome.storage.sync.get({ openInSidePanel: true }, (settings) => {
+  if (chrome.runtime.lastError) {
+    addErrorLog('Could not load the extension button view preference', 'background', chrome.runtime.lastError);
+    return;
+  }
+  configureActionView(settings.openInSidePanel !== false);
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'sync' && changes.openInSidePanel) {
+    configureActionView(changes.openInSidePanel.newValue !== false);
+  }
 });
 
 // Capture unhandled errors and promise rejections

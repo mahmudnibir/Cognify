@@ -3,11 +3,11 @@
   "name": "Cognify",
   "version": "1.0.0",
   "minimum_chrome_version": "116",
-  "description": "YouTube playback controls, bookmarks, focus tools, screen-time limits, and watch statistics.",
+  "description": "YouTube playback controls, bookmarks, screenshot notes, focus tools, and screen-time limits.",
   "author": "Mahmud Nibir",
   "homepage_url": "https://github.com/mahmudnibir/yt-extension-enhanced",
-  "permissions": ["storage", "tabs", "sidePanel"],
-  "host_permissions": ["https://www.youtube.com/*"],
+  "permissions": ["storage", "tabs", "sidePanel", "scripting"],
+  "host_permissions": ["<all_urls>"],
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],

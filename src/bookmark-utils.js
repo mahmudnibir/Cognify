@@ -7,6 +7,21 @@ function getBookmarkStorageKey(videoId) {
   return `yt_bm_${videoId.trim()}`;
 }
 
+function parseBookmarkTime(value) {
+  const parts = String(value || '').trim().split(':');
+  if (parts.length < 2 || parts.length > 3 || parts.some((part) => !/^\d+$/.test(part))) return null;
+
+  const numbers = parts.map(Number);
+  const seconds = numbers[numbers.length - 1];
+  const minutes = numbers[numbers.length - 2];
+  if (seconds > 59 || (parts.length === 3 && minutes > 59)) return null;
+
+  const totalSeconds = parts.length === 3
+    ? numbers[0] * 3600 + minutes * 60 + seconds
+    : minutes * 60 + seconds;
+  return Number.isSafeInteger(totalSeconds) ? totalSeconds : null;
+}
+
 function findBookmarkIndex(bookmarks, time) {
   const idx = bookmarks.findIndex((bm) => bm.time === time);
   return idx >= 0 ? idx : -1;
@@ -196,6 +211,7 @@ function findShortcutConflict(shortcuts, candidate, action) {
 const bookmarkUtils = {
   sortBookmarks,
   getBookmarkStorageKey,
+  parseBookmarkTime,
   findBookmarkIndex,
   findRelativeBookmarkIndex,
   getBookmarkVideos,

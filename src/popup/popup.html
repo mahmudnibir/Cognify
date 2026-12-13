@@ -164,8 +164,8 @@
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 4px;
-      padding: 6px 10px;
+      gap: 3px;
+      padding: 3px 8px;
       background: var(--bg-secondary);
       border-bottom: 1px solid var(--border-color);
     }
@@ -173,14 +173,14 @@
     .tab {
       display: flex;
       min-width: 0;
-      min-height: 46px;
-      flex-direction: column;
+      min-height: 34px;
+      flex-direction: row;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      padding: 5px 2px;
+      gap: 5px;
+      padding: 4px 5px;
       border: 1px solid transparent;
-      border-radius: 8px;
+      border-radius: 10px;
       background: transparent;
       color: var(--text-secondary);
       font: inherit;
@@ -193,8 +193,8 @@
     }
 
     .tab svg {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       flex: 0 0 auto;
       color: currentColor;
     }
@@ -236,13 +236,21 @@
     .tab-content.active {
       display: block;
     }
+
+    .tab-content.active#bookmarks {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
     
     /* Header */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 16px;
+      min-height: 32px;
+      padding: 2px 12px;
       background: var(--bg-primary);
       border-bottom: 1px solid var(--border-color);
     }
@@ -250,8 +258,107 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       color: #ffffff;
+    }
+
+    .section-picker {
+      position: relative;
+    }
+
+    .section-picker-trigger {
+      display: flex;
+      height: 28px;
+      align-items: center;
+      gap: 7px;
+      padding: 0 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .section-picker-trigger:hover,
+    .section-picker-trigger[aria-expanded="true"] {
+      border-color: var(--border-color-hover);
+      background: var(--bg-card-hover);
+    }
+
+    .section-picker-trigger:focus-visible,
+    .section-picker-option:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: 2px;
+    }
+
+    .section-picker-trigger svg {
+      width: 13px;
+      height: 13px;
+      color: var(--text-secondary);
+      transition: transform 0.16s ease;
+    }
+
+    .section-picker-trigger[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .section-picker-menu {
+      position: absolute;
+      top: calc(100% + 7px);
+      left: 0;
+      z-index: 60;
+      display: flex;
+      width: 190px;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px;
+      border: 1px solid var(--border-color-hover);
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, .24);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+    }
+
+    .section-picker-menu[hidden],
+    nav.tabs[hidden] {
+      display: none !important;
+    }
+
+    .section-picker-option {
+      display: flex;
+      min-height: 34px;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 9px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .section-picker-option:hover,
+    .section-picker-option[aria-current="page"] {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    .section-picker-option[aria-current="page"] svg {
+      color: var(--accent-color);
+    }
+
+    .section-picker-option svg {
+      width: 15px;
+      height: 15px;
+      flex: 0 0 auto;
     }
 
     .header-right {
@@ -263,12 +370,12 @@
 
     .header-action {
       display: flex;
-      width: 32px;
-      height: 32px;
+      width: 28px;
+      height: 28px;
       align-items: center;
       justify-content: center;
       border: 0;
-      border-radius: 6px;
+      border-radius: 9px;
       background: transparent;
       color: var(--text-secondary);
       cursor: pointer;
@@ -288,15 +395,6 @@
     .header-action svg {
       width: 16px;
       height: 16px;
-    }
-
-    .header-action .theme-icon-moon,
-    body[data-theme="light"] .header-action .theme-icon-sun {
-      display: none;
-    }
-
-    body[data-theme="light"] .header-action .theme-icon-moon {
-      display: block;
     }
 
     .profile-popover {
@@ -523,6 +621,20 @@
       overflow-y: auto;
       scrollbar-width: thin;
       scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    }
+
+    main.bookmarks-active {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    main.notes-active {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 10px;
     }
     
     main::-webkit-scrollbar {
@@ -2033,12 +2145,13 @@
       font: inherit;
       font-size: 11px;
       font-weight: 600;
-      gap: 6px;
       justify-content: center;
-      min-height: 30px;
-      padding: 0 9px;
+      height: 32px;
+      min-height: 32px;
+      padding: 0;
       transition: background 0.18s, color 0.18s;
-      white-space: nowrap;
+      width: 32px;
+      flex: 0 0 32px;
     }
 
     .bookmark-save-current:hover:not(:disabled) {
@@ -2051,14 +2164,11 @@
       outline-offset: 2px;
     }
 
-    .bookmark-save-current:disabled {
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
+    .bookmark-save-current:disabled { background: var(--bg-tertiary); color: var(--text-secondary); cursor: not-allowed; }
 
     .bookmark-save-current svg {
-      height: 14px;
-      width: 14px;
+      height: 16px;
+      width: 16px;
     }
 
     .bookmark-save-status {
@@ -2098,13 +2208,6 @@
       background: var(--bg-card-hover);
       outline: 2px solid var(--speed-accent);
       outline-offset: 1px;
-    }
-
-    .bookmark-shortcut-hint {
-      flex: 0 0 auto;
-      position: relative;
-      right: auto;
-      top: auto;
     }
 
     .bookmark-library-manage-menu {
@@ -2156,11 +2259,19 @@
       margin: 4px 5px;
     }
 
-    .bookmark-library { display: flex; flex-direction: column; gap: 8px; max-height: 265px; overflow-y: auto; padding-right: 2px; }
+    #bookmarkSection { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; margin-bottom: 0; }
+    .bookmark-library-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
+    .bookmark-library-header,
+    .bookmark-library-search-row,
+    .bookmark-library-toolbar { flex: 0 0 auto; }
+    .bookmark-library { display: flex; flex: 1 1 0; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 3px 4px 0; scrollbar-color: rgba(255, 255, 255, 0.2) transparent; scrollbar-gutter: stable; scrollbar-width: thin; }
+    .bookmark-library::-webkit-scrollbar { width: 5px; }
+    .bookmark-library::-webkit-scrollbar-track { background: transparent; }
+    .bookmark-library::-webkit-scrollbar-thumb { background: var(--border-color-hover); border-radius: 999px; }
     .bookmark-library-empty { border: 1px dashed var(--border-color); border-radius: 8px; color: var(--text-secondary); font-size: 11px; line-height: 1.5; padding: 14px 12px; text-align: center; }
-    .bookmark-library-header { align-items: center; color: var(--text-secondary); display: flex; font-size: 10px; font-weight: 700; justify-content: space-between; margin: 10px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .bookmark-video-total { color: var(--text-secondary); font-size: 10px; font-weight: 500; }
-    .bookmark-video-count-row { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+    .bookmark-library-header { align-items: center; color: var(--text-primary); display: flex; font-size: 12px; font-weight: 700; justify-content: space-between; margin: 4px 0 8px; letter-spacing: -0.1px; }
+    .bookmark-library-heading { align-items: baseline; display: flex; gap: 7px; min-width: 0; }
+    .bookmark-video-total { color: var(--text-secondary); font-size: 10px; font-weight: 500; white-space: nowrap; }
     .bookmark-bulk-actions { align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 7px; display: flex; gap: 6px; justify-content: space-between; padding: 7px 8px; }
     .bookmark-bulk-actions[hidden] { display: none; }
     .bookmark-bulk-count { color: var(--text-secondary); font-size: 10px; font-weight: 600; }
@@ -2174,7 +2285,7 @@
     .bookmark-video-select:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
     .bookmark-video-select[aria-pressed="true"] { background: var(--accent-color); border-color: var(--accent-color); }
     .bookmark-video-select[aria-pressed="true"] svg { opacity: 1; transform: scale(1); }
-    .bookmark-video { background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box; cursor: pointer; display: flex; gap: 10px; min-width: 0; padding: 8px; transition: background 0.2s, border-color 0.2s; width: 100%; }
+    .bookmark-video { background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; box-sizing: border-box; cursor: pointer; display: flex; gap: 9px; min-width: 0; padding: 8px; transition: background 0.2s, border-color 0.2s; width: 100%; }
     .bookmark-video:hover, .bookmark-video:focus-visible { background: var(--bg-card-hover); border-color: var(--border-color-hover); outline: none; }
     .bookmark-manage-button { align-items: center; background: transparent; border: 0; border-radius: 50%; color: var(--text-secondary); cursor: pointer; display: inline-flex; height: 30px; justify-content: center; padding: 0; position: absolute; right: 6px; top: 6px; transition: background .15s, color .15s; width: 30px; z-index: 3; }
     .bookmark-manage-button svg { height: 18px; width: 18px; }
@@ -2185,23 +2296,25 @@
     .bookmark-manage-action { background: transparent; border: 0; border-radius: 5px; color: var(--text-primary); cursor: pointer; font: inherit; font-size: 10px; padding: 7px 8px; text-align: left; white-space: nowrap; }
     .bookmark-manage-action:hover, .bookmark-manage-action:focus-visible { background: var(--bg-card-hover); outline: none; }
     .bookmark-manage-action.is-destructive { color: var(--accent-color); }
-    .bookmark-thumbnail-column { display: flex; flex: 0 0 92px; flex-direction: column; gap: 4px; min-width: 0; }
-    .bookmark-thumbnail { background: var(--bg-card); border-radius: 5px; flex: 0 0 92px; height: 52px; object-fit: cover; width: 92px; }
-    .bookmark-video-body { min-width: 0; flex: 1; padding-right: 40px; }
-    .bookmark-video-title { color: var(--text-primary); display: block; font-size: 11px; font-weight: 700; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bookmark-video-meta { color: var(--text-secondary); font-size: 9px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bookmark-video-count { color: var(--text-secondary); font-size: 9px; margin-top: 2px; }
-    .bookmark-video-collections { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .bookmark-thumbnail-column { display: flex; flex: 0 0 88px; flex-direction: column; gap: 4px; min-width: 0; }
+    .bookmark-thumbnail { background: var(--bg-card); border-radius: 6px; flex: 0 0 50px; height: 50px; object-fit: cover; width: 88px; }
+    .bookmark-video-body { min-width: 0; flex: 1; padding-right: 34px; }
+    .bookmark-video-title { color: var(--text-primary); display: -webkit-box; font-size: 12px; font-weight: 700; line-height: 1.35; max-height: 2.7em; overflow: hidden; text-overflow: ellipsis; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .bookmark-video-meta { color: var(--text-secondary); font-size: 10px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bookmark-video-details { align-items: center; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 3px; min-width: 0; }
+    .bookmark-video-count { color: var(--text-secondary); font-size: 9px; margin: 0; }
+    .bookmark-video-collections { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
     .bookmark-video-collections[hidden] { display: none; }
-    .bookmark-video-collection { background: var(--icon-bg); border-radius: 4px; color: var(--text-secondary); font-size: 8px; line-height: 1.4; max-width: 90px; overflow: hidden; padding: 2px 5px; text-overflow: ellipsis; white-space: nowrap; }
-    .bookmark-times { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .bookmark-video-collection { color: var(--text-secondary); font-size: 9px; line-height: 1.35; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bookmark-video-collection::before { color: var(--text-secondary); content: "·"; margin-right: 5px; }
+    .bookmark-times { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
     .bookmark-expand-toggle { background: transparent; border: 0; color: var(--text-secondary); cursor: pointer; font: inherit; font-size: 9px; margin-top: 6px; padding: 2px 0; }
     .bookmark-expand-toggle:hover, .bookmark-expand-toggle:focus-visible { color: var(--text-primary); text-decoration: underline; }
     .bookmark-expand-toggle:focus-visible { outline: 2px solid var(--speed-accent); outline-offset: 2px; }
     .bookmark-time-actions { position: relative; }
-    .bookmark-time { align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; color: var(--text-primary); cursor: pointer; display: inline-flex; font-size: 9px; gap: 5px; max-width: 100%; min-width: 0; padding: 4px 6px; transition: background 0.15s, border-color 0.15s; }
+    .bookmark-time { align-items: center; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); cursor: pointer; display: inline-flex; font-size: 10px; gap: 5px; max-width: 100%; min-height: 23px; min-width: 0; padding: 2px 6px; transition: background 0.15s, border-color 0.15s; }
     .bookmark-time-value { color: var(--text-primary); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .bookmark-time-note { color: var(--text-secondary); font-size: 9px; font-weight: 400; max-width: 110px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bookmark-time-note { color: var(--text-secondary); font-size: 10px; font-weight: 400; max-width: 110px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bookmark-time:hover, .bookmark-time:focus-visible { background: var(--bg-card-hover); border-color: var(--border-color); outline: none; }
     .bookmark-time-menu { background: var(--bg-card); border: 1px solid var(--border-color-hover); border-radius: 6px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); display: grid; left: 0; min-width: 136px; padding: 4px; position: absolute; top: calc(100% + 4px); z-index: 20; }
     .bookmark-time-menu[hidden] { display: none !important; }
@@ -2222,6 +2335,24 @@
     .bookmark-dialog .bookmark-share-download:hover:not(:disabled) { background: var(--bg-tertiary); border-color: var(--border-color); }
     .bookmark-dialog-textarea { font-family: inherit; min-height: 90px; resize: vertical; }
     .bookmark-dialog-feedback { color: var(--text-secondary); font-size: 11px; line-height: 1.4; margin-top: 8px; min-height: 15px; }
+
+    @media (max-width: 380px) {
+      main.bookmarks-active { padding: 8px; }
+      .tabs { gap: 2px; padding: 3px 6px; }
+      .tab { gap: 3px; padding: 3px 2px; font-size: 9px; }
+      .bookmark-library-toolbar { gap: 6px; }
+      .bookmark-video { gap: 7px; padding: 7px; }
+      .bookmark-thumbnail-column { flex-basis: 72px; }
+      .bookmark-thumbnail { flex-basis: 41px; height: 41px; width: 72px; }
+      .bookmark-video-body { padding-right: 28px; }
+      .bookmark-manage-button { height: 26px; right: 4px; top: 4px; width: 26px; }
+    }
+
+    @media (max-height: 520px) {
+      header { min-height: 30px; padding-bottom: 1px; padding-top: 1px; }
+      .tab { min-height: 32px; }
+      main.bookmarks-active { padding-bottom: 6px; padding-top: 6px; }
+    }
   </style>
 </head>
 <body>
@@ -2232,16 +2363,32 @@
           <img src="../../icons/icon-48.png" alt="Cognify" style="width: 100%; height: 100%; object-fit: contain;">
         </div>
         <h1>Cognify</h1>
+        <div class="section-picker">
+          <button class="section-picker-trigger" id="sectionPickerButton" type="button" aria-label="Choose section, current section: Bookmarks" aria-haspopup="true" aria-expanded="false" aria-controls="sectionPickerMenu">
+            <span id="sectionPickerLabel">Bookmarks</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+          <div class="section-picker-menu" id="sectionPickerMenu" role="group" aria-label="Choose a section" hidden>
+            <button class="section-picker-option" type="button" data-section-tab="tab-bookmarks" aria-current="page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+              <span>Bookmarks</span>
+            </button>
+            <button class="section-picker-option" type="button" data-section-tab="tab-general" aria-current="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M14 5h7"></path><path d="M8 17v4"></path><path d="M8 19h13"></path></svg>
+              <span>Controls</span>
+            </button>
+            <button class="section-picker-option" type="button" data-section-tab="tab-notes" aria-current="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"></path><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"></path><path d="M8 7h8M8 10h8"></path></svg>
+              <span>Notes</span>
+            </button>
+            <button class="section-picker-option" type="button" data-section-tab="tab-advanced" aria-current="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33h-.09a1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82v-.09a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"></path></svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </div>
       </div>
       <div class="header-right">
-        <button class="header-action" id="headerThemeToggle" type="button" title="Switch to light theme" aria-label="Switch to light theme">
-          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
-          </svg>
-          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"></path>
-          </svg>
-        </button>
         <button class="header-action" id="expandToggle" type="button" title="Feature guide" aria-label="Open feature guide" aria-controls="featureGuidePopover" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9"></circle>
@@ -2252,21 +2399,21 @@
       </div>
     </header>
     
-    <nav class="tabs" role="tablist" aria-label="Cognify sections">
+    <nav class="tabs" role="tablist" aria-label="Cognify sections" hidden>
       <button class="tab active" id="tab-bookmarks" type="button" role="tab" aria-selected="true" aria-controls="bookmarks" tabindex="0" data-tab="bookmarks">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-3.5L6 21V4Z"></path></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
         <span>Bookmarks</span>
       </button>
       <button class="tab" id="tab-general" type="button" role="tab" aria-selected="false" aria-controls="general" tabindex="-1" data-tab="general">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path><circle cx="8" cy="6" r="2" fill="var(--bg-secondary)"></circle><circle cx="15" cy="12" r="2" fill="var(--bg-secondary)"></circle><circle cx="10" cy="18" r="2" fill="var(--bg-secondary)"></circle></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M14 5h7"></path><path d="M8 17v4"></path><path d="M8 19h13"></path></svg>
         <span>Controls</span>
       </button>
-      <button class="tab" id="tab-stats" type="button" role="tab" aria-selected="false" aria-controls="stats" tabindex="-1" data-tab="stats">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><rect x="7" y="12" width="3" height="5" rx="1"></rect><rect x="13" y="8" width="3" height="9" rx="1"></rect><rect x="19" y="4" width="3" height="13" rx="1"></rect></svg>
-        <span>Stats</span>
+      <button class="tab" id="tab-notes" type="button" role="tab" aria-selected="false" aria-controls="notes" tabindex="-1" data-tab="notes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"></path><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20"></path><path d="M8 7h8M8 10h8"></path></svg>
+        <span>Notes</span>
       </button>
       <button class="tab" id="tab-advanced" type="button" role="tab" aria-selected="false" aria-controls="advanced" tabindex="-1" data-tab="advanced">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33h-.09a1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82v-.09a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1.08 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"></path></svg>
         <span>Settings</span>
       </button>
     </nav>
@@ -2888,7 +3035,7 @@
       </div>
       
       <!-- Stats Tab -->
-      <div class="tab-content" id="stats" role="tabpanel" aria-labelledby="tab-stats" aria-hidden="true" tabindex="0">
+      <div class="tab-content" id="stats" role="tabpanel" aria-hidden="true" tabindex="-1">
 
       <!-- Platform Statistics -->
       <section>
@@ -3044,37 +3191,96 @@
 
       </section>
 
-      <!-- Screen Time Limits -->
-      <section>
-        <h2>Screen Time Limits</h2>
-
-        <!-- YouTube -->
-        <div class="limit-card" id="ytLimitCard">
-          <div class="limit-platform-icon">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          </div>
-          <span class="limit-platform-name">YouTube</span>
-          <div class="limit-time-input">
-            <input type="number" id="ytDailyLimit" min="5" max="1440" value="120" disabled>
-            <span class="limit-unit">min/session</span>
-          </div>
-          <div>
-            <input type="checkbox" id="ytLimitEnabled" class="toggle-input" tabindex="-1">
-            <label for="ytLimitEnabled" class="toggle-label">
-              <div class="toggle-thumb"></div>
-            </label>
-          </div>
-        </div>
-
-        <button class="btn-save-limits" id="saveLimitsBtn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-          Save Limits
-        </button>
-      </section>
-
       </div>
 
       <div class="tab-content active" id="bookmarks" role="tabpanel" aria-labelledby="tab-bookmarks" aria-hidden="false" tabindex="0"></div>
+
+      <div class="tab-content" id="notes" role="tabpanel" aria-labelledby="tab-notes" aria-hidden="true" tabindex="0">
+        <section class="notes-workspace" aria-label="Screenshot notes">
+          <div class="notes-heading">
+            <div class="notes-heading-copy">
+              <h2>Notes</h2>
+              <span id="notesCount">0 notes</span>
+            </div>
+            <div class="notes-heading-actions">
+              <button class="notes-capture-button" id="notesCaptureButton" type="button" title="Capture a region from the current page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"></path><path d="M8 12h8M12 8v8"></path></svg>
+                <span>Capture</span>
+              </button>
+              <button class="notes-icon-button" id="notesSearchToggle" type="button" aria-label="Show note search" aria-expanded="false" aria-controls="notesSearchPanel" title="Search notes">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+              </button>
+              <div class="notes-filter-wrap">
+                <button class="notes-icon-button" id="notesFilterButton" type="button" aria-label="Filter and sort notes" aria-haspopup="true" aria-expanded="false" aria-controls="notesFilterMenu" aria-pressed="false" title="Filter and sort notes">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9"></path><path d="M18 7h2"></path><path d="M4 17h2"></path><path d="M11 17h9"></path><circle cx="16" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>
+                </button>
+                <div class="notes-filter-menu" id="notesFilterMenu" hidden>
+                  <label class="notes-filter-field">Sort by
+                    <select id="notesSortOrder" aria-label="Sort notes">
+                      <option value="updated-desc">Recently updated</option>
+                      <option value="updated-asc">Oldest updated</option>
+                      <option value="title-asc">Title A–Z</option>
+                      <option value="title-desc">Title Z–A</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <div class="notes-menu-wrap">
+                <button class="notes-icon-button" id="notesMenuButton" type="button" aria-label="Notes options" aria-haspopup="true" aria-expanded="false" aria-controls="notesMenu">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+                </button>
+                <div class="notes-menu" id="notesMenu" hidden>
+                  <button type="button" id="notesExportButton">Export notes</button>
+                  <button type="button" id="notesImportButton">Import notes</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="notes-folder-switcher">
+            <div class="notes-folder-breadcrumb" aria-label="Current image and notes folder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2H19.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"></path></svg>
+              <span class="notes-folder-current" id="notesImageDirectoryName" aria-live="polite">No image folder</span>
+              <span class="notes-folder-path-separator" aria-hidden="true">/</span>
+              <span class="notes-folder-current" id="notesActiveFolder" aria-live="polite">Unfiled</span>
+            </div>
+            <div class="notes-folder-actions">
+              <div class="cognify-select notes-folder-picker" id="notesFolderPicker">
+                <button class="cognify-select-trigger" id="notesFolderTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="notesFolderOptions">
+                  <span id="notesFolderLabel">All folders</span><span class="cognify-select-arrow" aria-hidden="true"></span>
+                </button>
+                <div class="cognify-select-options" id="notesFolderOptions" role="listbox" aria-label="Notes folder" hidden></div>
+              </div>
+              <select id="notesFolderFilter" aria-hidden="true" tabindex="-1" hidden>
+                <option value="">All folders</option>
+              </select>
+              <button class="notes-folder-action" id="notesQuickNewFolder" type="button" title="Create a folder">
+                <span class="notes-folder-plus" aria-hidden="true">+</span>
+                <span>New folder</span>
+              </button>
+            </div>
+          </div>
+          <div class="notes-toolbar notes-search-panel" id="notesSearchPanel" hidden>
+            <label class="notes-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+              <input id="notesSearch" type="search" placeholder="Search notes" aria-label="Search notes">
+            </label>
+            <button class="notes-icon-button notes-search-close" id="notesSearchClose" type="button" aria-label="Hide search field" title="Hide search field">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+            </button>
+          </div>
+          <input id="notesImportFile" type="file" accept=".json,application/json" hidden>
+          <div class="notes-status" id="notesStatus" role="status" aria-live="polite"></div>
+          <div class="notes-empty-state" id="notesEmptyState">
+            <div class="notes-empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M8 12h8M12 8v8"></path></svg>
+            </div>
+            <strong id="notesEmptyTitle">No notes yet</strong>
+            <p id="notesEmptyDescription">Capture a page region to save an idea, detail, or reference for later.</p>
+            <button type="button" id="notesEmptyCaptureButton">Capture a region</button>
+          </div>
+          <div class="notes-list" id="notesList" aria-live="polite"></div>
+        </section>
+      </div>
 
       <!-- Settings Tab -->
       <div class="tab-content" id="advanced" role="tabpanel" aria-labelledby="tab-advanced" aria-hidden="true" tabindex="0">
@@ -3083,25 +3289,16 @@
       <section id="bookmarkSection">
         <div class="bookmark-library-panel">
           <div class="bookmark-library-header">
-            <span>Saved videos</span>
-            <details class="info-hint bookmark-shortcut-hint">
-              <summary aria-label="Show bookmark shortcut tip" aria-controls="bookmarkShortcutHint">?</summary>
-              <div class="profile-popover info-hint-card" id="bookmarkShortcutHint" role="status" aria-live="polite">
-                <span class="profile-popover-question" aria-hidden="true">?</span>
-                <div class="profile-popover-copy">
-                  <div class="profile-popover-title">Bookmark shortcut</div>
-                  <p class="profile-popover-message">Press <kbd>P</kbd> while watching a YouTube video to save a timestamp bookmark.</p>
-                </div>
-                <button class="profile-popover-close info-hint-close" type="button" aria-label="Close bookmark shortcut tip">×</button>
-              </div>
-            </details>
+            <div class="bookmark-library-heading">
+              <span>Saved videos</span>
+              <span id="bookmarkVideoCount" class="bookmark-video-total">0 videos</span>
+            </div>
             <div class="bookmark-library-header-actions">
-              <button class="bookmark-save-current" id="bookmarkSaveCurrentBtn" type="button" disabled title="Open a YouTube video to save a timestamp">
+              <button class="bookmark-save-current" id="bookmarkSaveCurrentBtn" type="button" disabled aria-label="Save current timestamp" title="Open a YouTube video to save a timestamp">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-3.5L6 21V4Z"></path>
                   <path d="M12 6v6M9 9h6"></path>
                 </svg>
-                Save timestamp
               </button>
               <div class="bookmark-library-manage">
                 <button class="bookmark-manage-toggle" id="bookmarkManageToggle" type="button" aria-label="More bookmark options" title="More bookmark options" aria-controls="bookmarkManageMenu" aria-expanded="false">
@@ -3192,9 +3389,6 @@
             </div>
           </div>
           <div id="bookmarkActiveFilters" class="bookmark-active-filters" aria-label="Active bookmark filters" aria-live="polite" hidden></div>
-          <div class="bookmark-video-count-row">
-            <span id="bookmarkVideoCount" class="bookmark-video-total">0 videos</span>
-          </div>
           <div id="bookmarkLibrary" class="bookmark-library" aria-live="polite">
             <div class="bookmark-library-empty">Loading saved videos...</div>
           </div>
@@ -3208,6 +3402,18 @@
           <label>Theme<div class="cognify-select" id="themePicker"><button class="cognify-select-trigger" id="themeTrigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span id="themeLabel">System preference</span><span class="cognify-select-arrow" aria-hidden="true"></span></button><div class="cognify-select-options" id="themeOptions" role="listbox" aria-label="Theme" hidden></div></div><select id="themePreference" aria-hidden="true" tabindex="-1" hidden><option value="system">System preference</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
         </div>
         <div class="setting-desc">Profiles apply recommended playback and focus settings. Theme follows your device when set to System.</div>
+        <div class="setting-item setting-item-full" style="margin-top: 10px;">
+          <div class="setting-content">
+            <div class="setting-title">Open in side panel</div>
+            <div class="setting-desc">When off, the extension button opens Cognify in a popup.</div>
+          </div>
+          <div>
+            <input id="openInSidePanel" type="checkbox" class="toggle-input" checked>
+            <label for="openInSidePanel" class="toggle-label" aria-label="Open Cognify in the side panel">
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+        </div>
         <button class="btn-import" id="startTutorialBtn" type="button">Start interactive tutorial</button>
         <button class="btn-export" id="whatsNewBtn" type="button">What's new</button>
         <div class="setting-desc"><button class="text-button" id="tipsGuideBtn" type="button">Open feature guide and tips</button></div>
@@ -3376,7 +3582,7 @@
             </div>
             <div class="setting-content">
               <div class="setting-title">Clear All Data</div>
-              <div class="setting-desc">Remove all bookmarks and settings</div>
+              <div class="setting-desc">Remove bookmarks, screenshot notes, and settings</div>
             </div>
           </div>
           <button id="clearDataBtn" class="btn-clear">
@@ -3400,7 +3606,7 @@
             </div>
             <div class="setting-content">
               <div class="setting-title">Export all data</div>
-              <div class="setting-desc">Save your settings, bookmarks, and stats to a backup file. No login required.</div>
+              <div class="setting-desc">Save settings, bookmarks, and watch-time data. Export screenshot notes separately from the Notes tab.</div>
             </div>
           </div>
           <button id="exportBackupBtn" class="btn-export" style="width:auto;white-space:nowrap;flex-shrink:0;padding:8px 14px;">
@@ -3418,7 +3624,7 @@
             </div>
             <div class="setting-content">
               <div class="setting-title">Import a backup</div>
-              <div class="setting-desc">Restore settings, bookmarks, and stats from a Cognify backup.</div>
+              <div class="setting-desc">Restore settings, bookmarks, and watch-time data from a Cognify backup.</div>
             </div>
           </div>
           <input type="file" id="restoreBackupFile" accept=".json" style="display:none;">
@@ -3426,6 +3632,42 @@
             Import
           </button>
         </div>
+      </section>
+
+      <section>
+        <h2>Advanced settings</h2>
+        <div class="setting-item setting-item-full">
+          <div class="setting-content">
+            <div class="setting-title">Local screenshot image folder</div>
+            <p class="notes-image-directory-help">Notes stay in Chrome. Existing images are copied here; future images go into matching Notes-folder subfolders. Chrome shows the selected folder name, not its full path.</p>
+            <p class="notes-image-directory-setting-status" id="notesImageDirectoryStatus" aria-live="polite">No folder selected.</p>
+          </div>
+          <button class="btn-import advanced-image-folder-button" id="notesChooseImageDirectory" type="button">Choose folder</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Screen Time Limits</h2>
+        <div class="limit-card" id="ytLimitCard">
+          <div class="limit-platform-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </div>
+          <span class="limit-platform-name">YouTube</span>
+          <div class="limit-time-input">
+            <input type="number" id="ytDailyLimit" min="5" max="1440" value="120" disabled>
+            <span class="limit-unit">min/session</span>
+          </div>
+          <div>
+            <input type="checkbox" id="ytLimitEnabled" class="toggle-input" tabindex="-1">
+            <label for="ytLimitEnabled" class="toggle-label">
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+        </div>
+        <button class="btn-save-limits" id="saveLimitsBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          Save Limits
+        </button>
       </section>
 
       <!-- Cloud Sync Control -->
@@ -3454,6 +3696,72 @@
 
       </div>
     </main>
+
+    <dialog class="notes-editor-dialog" id="notesEditorDialog" aria-labelledby="notesEditorTitle">
+      <form class="notes-editor" method="dialog">
+        <header class="notes-editor-header">
+          <div>
+            <h2 id="notesEditorTitle">New note</h2>
+            <p id="notesEditorSource" class="notes-editor-source"></p>
+          </div>
+          <button class="notes-icon-button" id="notesEditorClose" type="button" aria-label="Close note editor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+          </button>
+        </header>
+        <div class="notes-editor-body">
+          <div class="notes-canvas-wrap">
+            <canvas id="notesCanvas" aria-label="Captured image. Draw to annotate"></canvas>
+          </div>
+          <div class="notes-draw-row">
+            <span class="notes-draw-hint">Draw on the image - Ctrl+Z to undo</span>
+            <div class="notes-draw-tools">
+              <label class="notes-color-control" title="Pen color">
+                <span>Color</span>
+                <input id="notesPenColor" type="color" value="#ff3b30" aria-label="Pen color">
+              </label>
+              <div class="notes-draw-actions">
+                <button type="button" class="notes-text-button" id="notesUndoDrawing" title="Undo drawing (Ctrl+Z)" disabled>Undo</button>
+                <button type="button" class="notes-text-button" id="notesRedoDrawing" title="Redo drawing (Ctrl+Y)" disabled>Redo</button>
+                <button type="button" class="notes-text-button" id="notesClearDrawing" disabled>Clear</button>
+              </div>
+            </div>
+          </div>
+          <label class="notes-field">Title
+            <input id="notesTitle" type="text" maxlength="120" placeholder="Give this note a title">
+          </label>
+          <label class="notes-field">Note
+            <textarea id="notesBody" rows="3" maxlength="4000" placeholder="Add context or an idea..."></textarea>
+          </label>
+          <div class="notes-field-row">
+            <label class="notes-field">Folder
+              <select id="notesEditorFolder">
+                <option value="">Unfiled</option>
+              </select>
+            </label>
+            <label class="notes-field">Tags
+              <input id="notesTags" type="text" maxlength="300" placeholder="design, idea">
+            </label>
+          </div>
+        </div>
+        <footer class="notes-editor-footer">
+          <button class="notes-cancel-button" id="notesEditorCancel" type="button">Cancel</button>
+          <button class="notes-save-button" id="notesEditorSave" type="button">Save note</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog class="notes-folder-dialog" id="notesFolderDialog" aria-labelledby="notesFolderTitle">
+      <form method="dialog">
+        <h2 id="notesFolderTitle">New folder</h2>
+        <label class="notes-field">Folder name
+          <input id="notesFolderName" type="text" maxlength="60" placeholder="e.g. Reading list" required>
+        </label>
+        <div class="notes-editor-footer">
+          <button class="notes-cancel-button" id="notesFolderCancel" type="button">Cancel</button>
+          <button class="notes-save-button" id="notesFolderSave" type="button">Create folder</button>
+        </div>
+      </form>
+    </dialog>
     
     <footer>
       <div class="footer-content">
@@ -3472,5 +3780,6 @@
   
   <script src="../bookmark-utils.js"></script>
   <script src="popup.js"></script>
+  <script src="notes.js"></script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const {
   findRelativeBookmarkIndex,
+  parseBookmarkTime,
   sortBookmarks,
   getBookmarkStorageKey,
   getBookmarkVideos,
@@ -17,6 +18,12 @@ const {
 assert.equal(getBookmarkStorageKey('video-a'), 'yt_bm_video-a');
 assert.equal(getBookmarkStorageKey(' video-b '), 'yt_bm_video-b');
 assert.equal(getBookmarkStorageKey(''), null);
+assert.equal(parseBookmarkTime('1:02'), 62);
+assert.equal(parseBookmarkTime('1:02:03'), 3723);
+assert.equal(parseBookmarkTime('90:00'), 5400, 'two-part times should allow more than 59 minutes');
+assert.equal(parseBookmarkTime('1:60'), null);
+assert.equal(parseBookmarkTime('1:60:00'), null);
+assert.equal(parseBookmarkTime('1:2:3:4'), null);
 
 const bookmarks = sortBookmarks([
   { time: 10, label: 'start' },

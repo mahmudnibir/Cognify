@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [1.0.0] — 2026-11-24
 
 ### Added
+- Screenshot Notes with user-initiated page-region capture, drawing annotations, folders, search, and local JSON import/export.
+- Moved Screen Time Limits into Settings and replaced the Stats tab with Notes.
 - First Chrome Web Store release of Cognify, bringing the existing playback, bookmark, focus, and watch-statistics features to the store.
 - Open the Cognify dashboard in Chrome's side panel beside the current tab.
 
